@@ -279,7 +279,7 @@ function Screens() {
             <Stack.Screen
               name="Warehouse"
               component={WarehouseScreen}
-              options={{ title: 'Warehouse' }}
+              options={{ headerShown: false, title: 'Warehouse' }}
             />
             <Stack.Screen
               name="Payments"
