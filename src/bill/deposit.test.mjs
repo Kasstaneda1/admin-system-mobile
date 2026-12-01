@@ -153,18 +153,25 @@ test('carriedOf: the day of the sale — the sale visit\'s New York day, not the
   assert.equal(carriedOf(sold(), 24, [{ id: 13, scheduled_start: null }]).soldLine, 'Sold earlier. Take the rest when the job is done.');
 });
 
-test('carriedOf: paid counts a job deposit the bill took; left is the server\'s balance, never counted', () => {
-  // $100 job deposit applied, $100 cash: $200 paid
-  const both = carriedOf(sold({ deposits_applied_cents: 10000, paid_cents: 10000, payments: [{ ...cash, amount_cents: 10000 }], balance_cents: 25074 }), 24, JOB);
-  assert.deepEqual([both.paid, both.paidLine, both.left], [20000, 'Paid · 2 payments', 25074]);
-  // the job deposit alone
+test('carriedOf: a job deposit the bill took has its own row — paid is the payments alone; left is the server\'s balance (the Architect on #127)', () => {
+  // DP-BE3b: $100 job deposit applied, $50 cash paid, $45.98 left
+  const both = carriedOf(sold({ deposits_applied_cents: 10000, paid_cents: 5000, payments: [{ ...cash, amount_cents: 5000 }], balance_cents: 4598 }), 24, JOB);
+  assert.deepEqual([both.paid, both.paidLine, both.left], [5000, 'Paid · cash Dec 1', 4598]);
+  // the job deposit alone, no payment: nothing «paid» on the bill, but money came in — «Take the rest…»
   const dep = carriedOf(sold({ deposits_applied_cents: 15000, paid_cents: 0, payments: [], balance_cents: 30074 }), 24, JOB);
-  assert.deepEqual([dep.paid, dep.paidLine, dep.left], [15000, 'Paid · job deposit', 30074]);
-  // left is the server's number even when it disagrees with total − paid
+  assert.deepEqual([dep.paid, dep.paidLine, dep.left, dep.soldLine], [0, null, 30074, 'Sold on Nov 26. Take the rest when the job is done.']);
+  // left is the server's number even when it disagrees with total − applied − paid
   assert.equal(carriedOf(sold({ balance_cents: 999 }), 24, JOB).left, 999);
   // no balance from the server: no «Left» (null), nothing computed
   assert.equal(carriedOf(sold({ balance_cents: undefined }), 24, JOB).left, null);
   assert.equal(carriedOf(sold({ balance_cents: null }), 24, JOB).left, null);
+});
+
+test('carriedOf: New York evening — a payment and a sale at 9:30 PM NY on the 26th say Nov 26 (the Architect on #127)', () => {
+  const evening = carriedOf(sold({ issued_at: '2026-11-27T02:30:00Z', payments: [{ ...cash, received_at: '2026-11-27T02:30:00Z' }] }), 24,
+    [{ id: 13, scheduled_start: '2026-11-26 21:30:00' }]);
+  assert.equal(evening.paidLine, 'Paid · cash Nov 26');
+  assert.equal(evening.soldLine, 'Sold on Nov 26. Take the rest when the job is done.');
 });
 
 test('carriedOf: nothing paid, paid in full, overpaid, one cent left', () => {
