@@ -165,7 +165,8 @@ export function taxOf(bill) {
   }
   return { label: rateName(bill.tax_name, bill.tax_rate), sub: `On ${usd(bill.taxable_cents || 0)}`, none: false, off: false };
 }
-// [{ key, label, sub?, value, kind: 'plain' | 'deduction' | 'total' | 'balance' }]
+// [{ key, label, sub?, value, kind: 'plain' | 'deduction' | 'total' | 'balance', due? }]
+// due (the balance row): money is still owed — the calm look draws it in amber, $0.00 stays black
 export function totalsOf(bill) {
   // no prices from the server (prices_visible false): no totals at all, not «—» or «$0.00»
   if (bill.prices_visible === false) return [];
@@ -176,7 +177,7 @@ export function totalsOf(bill) {
   rows.push({ key: 'tax', label: tax.label, sub: tax.sub, value: usd(bill.tax_cents || 0), kind: 'plain' });
   rows.push({ key: 'total', label: 'Total', value: usd(bill.total_cents), kind: 'total' });
   if (bill.deposits_applied_cents > 0) rows.push({ key: 'deposits', label: 'Deposits applied', value: usd(-bill.deposits_applied_cents), kind: 'deduction' });
-  rows.push({ key: 'balance', label: 'Balance due', value: usd(balanceOf(bill)), kind: 'balance' });
+  rows.push({ key: 'balance', label: 'Balance due', value: usd(balanceOf(bill)), kind: 'balance', due: balanceOf(bill) > 0 });
   return rows;
 }
 export const balanceOf = (bill) => (Number.isFinite(bill.balance_cents) ? bill.balance_cents : (bill.total_cents || 0) - (bill.deposits_applied_cents || 0));

@@ -1,7 +1,9 @@
 // The pieces the bill's screens share (design-mockups/app-invoice, invoice.css): the top bar
 // with its back word and title, a section with its label and link, a line of the bill, the
 // «+ Add …» row, a box of words, the totals and the bar at the bottom. Sizes in pt, colours
-// only tokens; the words come from model.js.
+// only tokens; the words come from model.js. The calm look (design-mockups/app-calm r-rules):
+// green only for what is pressed, amber text only for money due and «look here», no fills for
+// information, 1 pt grey frames, weights up to 700.
 import React, { useEffect } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
@@ -54,12 +56,7 @@ export function LineRow({ row, onPress, note = null }) {
       <View style={styles.lineBody}>
         <Text style={styles.lineName}>{row.name}</Text>
         {row.sub ? <Text style={styles.lineSub}>{row.sub}</Text> : null}
-        {row.badge || row.changed ? (
-          <View style={styles.badges}>
-            {row.badge ? <Text style={styles.badge}>{row.badge}</Text> : null}
-            {row.changed ? <Text style={[styles.badge, styles.badgeChanged]}>{row.changed}</Text> : null}
-          </View>
-        ) : null}
+        {row.badge || row.changed ? <Text style={styles.badges}>{[row.badge, row.changed].filter(Boolean).join(' · ')}</Text> : null}
         {note ? <Text style={styles.lineNote}>{note}</Text> : null}
       </View>
       {row.amount ? <Text style={[styles.amount, row.deduction && styles.deduction]}>{row.amount}</Text> : null}
@@ -73,25 +70,27 @@ export function LineRow({ row, onPress, note = null }) {
 export function AddRow({ text, onPress, off = false }) {
   return (
     <TouchableOpacity style={styles.add} onPress={onPress} disabled={off} accessibilityRole="button" accessibilityState={{ disabled: off }}>
-      <View style={[styles.addDot, off && styles.addDotOff]}><Icon name="plus" size={18} color={off ? colors.fgDisabled : colors.brandPressed} /></View>
+      <Icon name="plus" size={22} color={off ? colors.fgDisabled : colors.brandPressed} />
       <Text style={[styles.addText, off && styles.addTextOff]}>{text}</Text>
     </TouchableOpacity>
   );
 }
 
-// A box of words: info (blue), done (green), warn (amber), danger (red)
+// A box of words, white with a thin grey frame (calm look: no fills for information):
+// info, done, plain — black words; warn — dark amber words («look here»); danger — red words and
+// a red frame (errors only). [words, icon, frame]
 const BOX = {
-  info: [colors.infoFg, colors.infoBg, colors.infoBorder],
-  done: [colors.successFg, colors.successBg, colors.successBorder],
-  warn: [colors.warningFg, colors.warningBg, colors.warningBorder],
-  danger: [colors.dangerFg, colors.dangerBg, colors.dangerBorder],
-  plain: [colors.fgSecondary, colors.bgCard, colors.borderDefault],
+  info: [colors.fgDefault, colors.fgSecondary, colors.borderDefault],
+  done: [colors.fgDefault, colors.fgSecondary, colors.borderDefault],
+  warn: [colors.warningFg, colors.warningFg, colors.borderDefault],
+  danger: [colors.dangerFg, colors.dangerFg, colors.dangerBorder],
+  plain: [colors.fgSecondary, colors.fgSecondary, colors.borderDefault],
 };
 export function Box({ kind = 'info', icon = 'info', title = null, text = null, children = null, style }) {
-  const [fg, bg, border] = BOX[kind] || BOX.info;
+  const [fg, iconColor, border] = BOX[kind] || BOX.info;
   return (
-    <View style={[styles.box, { backgroundColor: bg, borderColor: border }, style]} accessible accessibilityLabel={[title, text].filter(Boolean).join('. ')}>
-      <Icon name={icon} size={20} color={fg} style={styles.boxIcon} />
+    <View style={[styles.box, { borderColor: border }, style]} accessible accessibilityLabel={[title, text].filter(Boolean).join('. ')}>
+      <Icon name={icon} size={20} color={iconColor} style={styles.boxIcon} />
       <View style={styles.boxBody}>
         {title ? <Text style={[styles.boxTitle, { color: fg }]}>{title}</Text> : null}
         {text ? <Text style={[styles.boxText, { color: fg }]}>{text}</Text> : null}
@@ -108,10 +107,10 @@ export function Totals({ rows }) {
       {rows.map((r) => (
         <View key={r.key} style={[styles.totalRow, r.kind === 'total' && styles.totalRowTotal]} accessible accessibilityLabel={`${r.label} ${r.value}${r.sub ? `, ${r.sub}` : ''}`}>
           <View style={styles.totalLeft}>
-            <Text style={[styles.totalLabel, r.kind === 'total' && styles.totalBig, r.kind === 'balance' && styles.totalBalance]}>{r.label}</Text>
+            <Text style={[styles.totalLabel, (r.kind === 'total' || r.kind === 'balance') && styles.totalBig, r.due && styles.totalDue]}>{r.label}</Text>
             {r.sub ? <Text style={styles.totalSub}>{r.sub}</Text> : null}
           </View>
-          <Text style={[styles.totalValue, r.kind === 'deduction' && styles.deduction, r.kind === 'total' && styles.totalBig, r.kind === 'balance' && styles.totalBalance]}>{r.value}</Text>
+          <Text style={[styles.totalValue, r.kind === 'deduction' && styles.deduction, (r.kind === 'total' || r.kind === 'balance') && styles.totalBig, r.due && styles.totalDue]}>{r.value}</Text>
         </View>
       ))}
     </View>
@@ -140,7 +139,7 @@ export function PlainButton({ text, icon, onPress, off = false, waiting = false 
     <TouchableOpacity style={[styles.plain, off && styles.plainOff]} onPress={onPress} disabled={dead} accessibilityRole="button" accessibilityState={{ disabled: dead, busy: waiting }}>
       {waiting ? <ActivityIndicator color={colors.fgDefault} /> : (
         <>
-          {icon ? <Icon name={icon} size={20} color={off ? colors.fgDisabled : colors.fgDefault} /> : null}
+          {icon ? <Icon name={icon} size={20} color={off ? colors.fgDisabled : colors.brandPressed} /> : null}
           <Text style={[styles.plainText, off && styles.mainTextOff]}>{text}</Text>
         </>
       )}
@@ -190,7 +189,7 @@ export function OverBar({ text, onAgain = null }) {
       </View>
       {onAgain ? (
         <TouchableOpacity style={styles.overButton} onPress={onAgain} accessibilityRole="button" accessibilityLabel="Approve again">
-          <Icon name="doc" size={20} color={colors.warningFg} />
+          <Icon name="doc" size={20} color={colors.brandPressed} />
           <Text style={styles.overButtonText}>Approve again</Text>
         </TouchableOpacity>
       ) : null}
@@ -206,7 +205,7 @@ export const billStyles = StyleSheet.create({
   noData: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 28, backgroundColor: colors.bgPage },
   noDataTitle: { fontSize: 22, fontWeight: '700', color: colors.fgDefault, textAlign: 'center' },
   noDataText: { fontSize: 16, lineHeight: 22, color: colors.fgSecondary, textAlign: 'center' },
-  retry: { alignSelf: 'stretch', minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandPressed },
+  retry: { alignSelf: 'stretch', minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandPressed },
   retryText: { fontSize: 17, fontWeight: '700', color: colors.fgOnFill },
 });
 
@@ -214,14 +213,14 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: colors.borderDefault, backgroundColor: colors.bgCard },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, minWidth: 80, paddingLeft: 4, paddingRight: 8 },
   backText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed, flexShrink: 1 },
-  title: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '800', color: colors.fgDefault },
+  title: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: colors.fgDefault },
   titleWide: { textAlign: 'left', paddingLeft: 8, paddingRight: 16 },
   right: { minWidth: 80, alignItems: 'flex-end' },
   rightBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   rightText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
   rightOff: { color: colors.fgDisabled },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, paddingHorizontal: 16, paddingTop: 6 },
-  sectionLabel: { fontSize: 13, fontWeight: '700', letterSpacing: 1.3, color: colors.fgSecondary },
+  sectionLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   sectionLink: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   sectionLinkText: { fontSize: 16, fontWeight: '700', color: colors.brandPressed },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
@@ -229,46 +228,42 @@ const styles = StyleSheet.create({
   lineName: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
   lineSub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   lineNote: { fontSize: 13, lineHeight: 18, color: colors.warningFg, marginTop: 2 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  badge: { fontSize: 12, fontWeight: '700', color: colors.neutralFg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgSubtle, overflow: 'hidden' },
-  badgeChanged: { color: colors.infoFg, borderColor: colors.infoBorder, backgroundColor: colors.infoBg },
-  amount: { fontSize: 17, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
-  deduction: { color: colors.successFg },
+  badges: { fontSize: 13, lineHeight: 18, color: colors.fgSecondary },
+  amount: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  deduction: { color: colors.fgDefault },
   add: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16 },
-  addDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft },
-  addDotOff: { backgroundColor: colors.bgSunken },
-  addText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
+  addText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },
   addTextOff: { color: colors.fgDisabled },
-  box: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1.5 },
+  box: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, backgroundColor: colors.bgCard },
   boxIcon: { marginTop: 1 },
   boxBody: { flex: 1, gap: 2 },
-  boxTitle: { fontSize: 17, lineHeight: 22, fontWeight: '800' },
+  boxTitle: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
   boxText: { fontSize: 15, lineHeight: 20 },
   totals: { paddingHorizontal: 16, paddingBottom: 14, gap: 8 },
   totalRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  totalRowTotal: { borderTopWidth: 1.5, borderTopColor: colors.fgDefault, paddingTop: 8 },
+  totalRowTotal: { borderTopWidth: 1, borderTopColor: colors.borderDefault, paddingTop: 8 },
   totalLeft: { flex: 1 },
   totalLabel: { fontSize: 16, lineHeight: 22, color: colors.fgSecondary },
   totalSub: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: colors.fgSecondary },
   totalValue: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
-  totalBig: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: colors.fgDefault },
-  totalBalance: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: colors.brandPressed },
-  main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 60, borderRadius: 14, backgroundColor: colors.accent },
-  mainOff: { backgroundColor: colors.bgSunken, borderWidth: 1.5, borderColor: colors.borderDefault },
-  mainText: { fontSize: 20, fontWeight: '800', color: colors.onAccent },
+  totalBig: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: colors.fgDefault },
+  totalDue: { color: colors.warningFg },
+  main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 54, borderRadius: 12, backgroundColor: colors.accent },
+  mainOff: { backgroundColor: colors.bgSunken, borderWidth: 1, borderColor: colors.borderDefault },
+  mainText: { fontSize: 18, fontWeight: '700', color: colors.onAccent },
   mainTextOff: { color: colors.fgDisabled },
-  plain: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 14, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  plain: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
   plainOff: { backgroundColor: colors.bgSunken, borderColor: colors.borderDefault },
-  plainText: { fontSize: 17, fontWeight: '700', color: colors.fgDefault },
-  over: { gap: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.warningBorder, backgroundColor: colors.warningBg },
+  plainText: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
+  over: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   overRow: { flexDirection: 'row', gap: 10 },
-  overText: { flex: 1, fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.warningFg },
-  overButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, borderRadius: 12, borderWidth: 1.5, borderColor: colors.warningBorder, backgroundColor: colors.bgCard },
-  overButtonText: { fontSize: 17, fontWeight: '700', color: colors.warningFg },
+  overText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.warningFg },
+  overButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  overButtonText: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
   foot: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: 1, borderTopColor: colors.borderDefault, backgroundColor: colors.bgCard },
   footRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   footText: { flex: 1, fontSize: 15, color: colors.fgSecondary },
   footQuiet: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary, textAlign: 'center' },
-  footBig: { fontSize: 24, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  footBig: { fontSize: 20, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
   footNote: { fontSize: 14, lineHeight: 19, color: colors.fgSecondary, paddingBottom: 2 },
 });
