@@ -163,6 +163,6 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   note: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   making: { paddingHorizontal: 16, paddingTop: 16 },
-  codeCard: { alignSelf: 'center', padding: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgCard },
+  codeCard: { alignSelf: 'center', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgCard },
   ask: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: colors.fgDefault, textAlign: 'center' },
 });

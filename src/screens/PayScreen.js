@@ -258,7 +258,7 @@ export default function PayScreen({ route, navigation }) {
           {stage === 'show' && !offline ? null : <View style={payStyles.top}>
             {stage === 'paid' ? (
               <View style={styles.paidBox} accessible accessibilityLabel={`Paid in full. Bill ${label}, ${usd(bill.total_cents)}`}>
-                <View style={styles.paidDot}><Icon name="check" size={30} color={colors.fgOnFill} /></View>
+                <Icon name="checkc" size={28} color={colors.fgSecondary} />
                 <View style={styles.flex}>
                   <Text style={styles.paidTitle}>{bill.payment_status === 'overpaid' ? 'Paid' : 'Paid in full'}</Text>
                   <Text style={styles.paidSub}>{[`Bill ${label}`, usd(bill.total_cents), paid ? clockAmPm(paid.minutes) : null].filter(Boolean).join(' · ')}</Text>
@@ -353,7 +353,7 @@ export default function PayScreen({ route, navigation }) {
           {stage === 'paid' ? (
             <Section label="Tip">
               <TouchableOpacity style={styles.addRow} onPress={() => navigation.navigate('CashTip', { id, visit, bill })} accessibilityRole="button">
-                <View style={styles.addDot}><Icon name="plus" size={18} color={colors.brandPressed} /></View>
+                <Icon name="plus" size={22} color={colors.brandPressed} />
                 <Text style={styles.addText}>Add a cash tip</Text>
               </TouchableOpacity>
               <Text style={payStyles.text}>Card tips are taken inside the card payment. Here: cash, or a tip given later. Not part of the bill.</Text>
@@ -435,22 +435,21 @@ const styles = StyleSheet.create({
   // d5: the copy first — the box, the bill in one row, the choice
   copyFirst: { gap: 14, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   later: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  laterText: { fontSize: 17, fontWeight: '700', color: colors.fgSecondary },
+  laterText: { fontSize: 17, fontWeight: '600', color: colors.fgSecondary },
   stretch: { alignSelf: 'stretch', gap: 10 },
-  paidBox: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.successBorder, backgroundColor: colors.successBg },
-  paidDot: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successBorder },
-  paidTitle: { fontSize: 24, fontWeight: '800', color: colors.successFg },
+  paidBox: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  paidTitle: { fontSize: 22, fontWeight: '700', color: colors.fgDefault },
   paidSub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   leftRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   leftLabel: { fontSize: 16, color: colors.fgSecondary },
-  leftValue: { fontSize: 20, fontWeight: '800', color: colors.warningFg, fontVariant: ['tabular-nums'] },
+  leftValue: { fontSize: 18, fontWeight: '700', color: colors.warningFg, fontVariant: ['tabular-nums'] },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  addDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft },
-  addText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
-  // «Collect now»: the full balance in the brand box, «Change» on the right (design usab-u4-pay)
-  collect: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 16, borderWidth: 2, borderColor: colors.brand, backgroundColor: colors.brandSoft },
-  collectBig: { fontSize: 34, lineHeight: 40, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
-  collectSub: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.brandPressed },
-  change: { minHeight: 48, minWidth: 48, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 24, borderWidth: 1.5, borderColor: colors.brand, backgroundColor: colors.bgCard },
-  changeText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
+  addText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },
+  // «Collect now»: the full balance in a white box, «Change» on the right (design usab-u4-pay,
+  // calm look: no brand fill)
+  collect: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  collectBig: { fontSize: 32, lineHeight: 38, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  collectSub: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.fgSecondary },
+  change: { minHeight: 44, minWidth: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  changeText: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
 });

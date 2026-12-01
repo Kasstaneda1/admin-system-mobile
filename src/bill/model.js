@@ -189,11 +189,13 @@ export function footOf(bill) {
 }
 
 // ---------- the head of the bill ----------
-// The chip and the time beside it: { chip: { text, icon, kind }, saved: 'Saved 12:45' }
+// The chip and the time beside it: { chip: { text, icon, kind }, saved: 'Saved 12:45' }; a final
+// bill says it once — 'Final · NY-1048 · 12:41' and a grey note under it (Дизайнер к #116)
+export const FINAL_NOTE = 'To change it now, ask the office to correct it.';
 export function statusOf(bill, now) {
   if (bill.status === 'issued') {
     const at = momentWall(bill.issued_at);
-    return { chip: { text: `Final · ${bill.label || `#${bill.bill_number}`}`, icon: 'checkc', kind: 'done' }, saved: at ? `Frozen ${whenText(at, now)}` : '' };
+    return { chip: { text: `Final · ${bill.label || `#${bill.bill_number}`}`, icon: 'checkc', kind: 'done' }, saved: at ? whenText(at, now) : '', note: FINAL_NOTE };
   }
   if (bill.status === 'void') return { chip: { text: 'Void', icon: 'doc', kind: 'neutral' }, saved: '' };
   const at = momentWall(bill.updated_at);

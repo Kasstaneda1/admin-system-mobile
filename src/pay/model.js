@@ -130,7 +130,8 @@ function whenText(at, now) {
   return now && at.date === now.date ? clock(at.minutes) : monthDay(at.date);
 }
 // TOTAL / PAID / DUE; a bill that took a job's deposit (DEP-2, design deposits app-repair-pay):
-// TOTAL / DEPOSIT −$100.00 / DUE, and PAID too once something is paid on it
+// TOTAL / DEPOSIT −$100.00 / DUE, and PAID too once something is paid on it; due: money still
+// owed (dark amber words), not when it is $0.00 or paid over
 export function numbersOf(bill) {
   const due = Number.isFinite(bill.balance_cents) ? bill.balance_cents : (bill.total_cents || 0) - (bill.deposits_applied_cents || 0);
   const deposit = bill.deposits_applied_cents || 0;
@@ -139,7 +140,7 @@ export function numbersOf(bill) {
     { key: 'total', label: 'Total', value: usd(bill.total_cents) },
     deposit > 0 ? { key: 'deposit', label: 'Deposit', value: `−${usd(deposit)}` } : null,
     deposit > 0 && paid === 0 ? null : { key: 'paid', label: 'Paid', value: usd(paid) },
-    { key: 'due', label: 'Due', value: usd(Math.max(0, due)) },
+    { key: 'due', label: 'Due', value: usd(Math.max(0, due)), due: due > 0 },
   ].filter(Boolean);
 }
 export const dueOf = (bill) => Math.max(0, Number.isFinite(bill.balance_cents) ? bill.balance_cents : (bill.total_cents || 0) - (bill.deposits_applied_cents || 0));

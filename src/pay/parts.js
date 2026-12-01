@@ -1,6 +1,8 @@
 // The pieces the Pay screens share (design-mockups/payments app.css, classes pp-* over the
 // bill's iv-*): the chip and TOTAL / PAID / DUE at the top, the pill choices, a radio card,
-// the six method tiles, a labelled field, the history of payments. Colours only tokens.
+// the six method tiles, a labelled field, the history of payments. Colours only tokens. The calm
+// look (design-mockups/app-calm r-rules): no fills, 1 pt frames, weights up to 700; what is
+// picked — a green frame and green words, no fill; money due — dark amber words.
 import React from 'react';
 import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
@@ -8,17 +10,18 @@ import Icon from '../myDay/Icon';
 import { METHODS } from './model';
 import { PHOTO_ADDED, PHOTO_ASK, PHOTO_NOTE } from './checkPhoto';
 
-// The chip over the numbers: given (green), issued not given (amber), draft or void (grey)
+// The state over the numbers, one line of words with a small grey icon (calm look: no pill):
+// given, issued not given — dark amber words («look here»), draft or void
 const CHIP = {
-  done: [colors.successFg, colors.successBg, colors.successBorder, 'check'],
-  warn: [colors.warningFg, colors.warningBg, colors.warningBorder, 'info'],
-  neutral: [colors.neutralFg, colors.neutralBg, colors.neutralBorder, 'doc'],
+  done: [colors.fgDefault, 'check'],
+  warn: [colors.warningFg, 'info'],
+  neutral: [colors.fgDefault, 'doc'],
 };
 export function Chip({ chip }) {
-  const [fg, bg, border, icon] = CHIP[chip.kind] || CHIP.neutral;
+  const [fg, icon] = CHIP[chip.kind] || CHIP.neutral;
   return (
-    <View style={[styles.chip, { backgroundColor: bg, borderColor: border }]} accessible accessibilityLabel={chip.text}>
-      <Icon name={icon} size={16} color={fg} />
+    <View style={styles.chip} accessible accessibilityLabel={chip.text}>
+      <Icon name={icon} size={16} color={chip.kind === 'warn' ? fg : colors.fgSecondary} />
       <Text style={[styles.chipText, { color: fg }]} numberOfLines={2}>{chip.text}</Text>
     </View>
   );
@@ -31,7 +34,7 @@ export function Numbers({ rows }) {
       {rows.map((r, i) => (
         <View key={r.key} style={[styles.number, i > 0 && styles.numberNext]} accessible accessibilityLabel={`${r.label} ${r.value}`}>
           <Text style={styles.numberLabel}>{r.label.toUpperCase()}</Text>
-          <Text style={[styles.numberValue, r.key === 'due' && styles.numberDue]} numberOfLines={1} adjustsFontSizeToFit>{r.value}</Text>
+          <Text style={[styles.numberValue, r.due && styles.numberDue]} numberOfLines={1} adjustsFontSizeToFit>{r.value}</Text>
         </View>
       ))}
     </View>
@@ -96,7 +99,14 @@ export function Choice({ on, title, sub, onPress, off = false }) {
   );
 }
 
-// PAY WITH: Cash Check Card / Zelle Venmo Other (only: the methods to show)
+// The mark of a picked tile: a 16 pt check in its top right corner (Дизайнер к #117: no fill,
+// the frame alone is not enough)
+export function PickedMark() {
+  return <Icon name="check" size={16} color={colors.brandPressed} style={styles.picked} />;
+}
+
+// PAY WITH: Cash Check Card / Zelle Venmo Other (only: the methods to show); grey icons, the
+// picked one — green frame, icon and word, a check in the corner
 export function MethodTiles({ value, onPick, only = null, off = false }) {
   const list = only ? METHODS.filter((m) => only.includes(m.method)) : METHODS;
   return (
@@ -106,7 +116,8 @@ export function MethodTiles({ value, onPick, only = null, off = false }) {
         return (
           <TouchableOpacity key={m.method} style={[styles.tile, on && styles.tileOn]} onPress={() => onPick(m.method)} disabled={off}
             accessibilityRole="radio" accessibilityState={{ checked: on, disabled: off }} accessibilityLabel={m.word}>
-            <Icon name={m.icon} size={26} color={colors.brandPressed} />
+            {on ? <PickedMark /> : null}
+            <Icon name={m.icon} size={26} color={on ? colors.brandPressed : colors.fgSecondary} />
             <Text style={[styles.tileText, on && styles.tileTextOn]}>{m.word}</Text>
           </TouchableOpacity>
         );
@@ -138,7 +149,7 @@ export function Field({ label, optional = false, value, onChange, placeholder, h
 }
 
 // The photo of a check (design method-check, «pp-shot»): not taken — a row with the camera, the
-// photo is optional; taken — green, a thumbnail of it, «Retake». photo: { uri } or null
+// photo is optional; taken — a thumbnail of it, «Retake». photo: { uri } or null
 export function CheckPhotoRow({ photo, onTake, off = false }) {
   if (!photo) {
     return (
@@ -195,84 +206,85 @@ export const payStyles = StyleSheet.create({
   top: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 10, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
   gap: { marginHorizontal: 16, marginTop: 12 },
   body: { paddingBottom: 40 },
-  sheetTitle: { fontSize: 26, fontWeight: '800', color: colors.fgDefault },
+  sheetTitle: { fontSize: 24, fontWeight: '700', color: colors.fgDefault },
   sheetSub: { fontSize: 16, lineHeight: 21, color: colors.fgSecondary },
   sheetBody: { gap: 12 },
   failed: { fontSize: 15, lineHeight: 20, color: colors.dangerFg },
   plainLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  plainLinkText: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, textDecorationLine: 'underline' },
-  danger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 14, borderWidth: 1.5, borderColor: colors.dangerBorder, backgroundColor: colors.dangerBg },
+  plainLinkText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },
+  danger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 48, borderRadius: 10, borderWidth: 1, borderColor: colors.dangerBorder, backgroundColor: colors.bgCard },
   dangerOff: { opacity: 0.5 },
-  dangerText: { fontSize: 19, fontWeight: '800', color: colors.dangerFg },
+  dangerText: { fontSize: 16, fontWeight: '600', color: colors.dangerFg },
   hint: { paddingHorizontal: 16, paddingTop: 10, fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   text: { fontSize: 16, lineHeight: 22, color: colors.fgSecondary },
-  input: { minHeight: 52, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard, fontSize: 17, color: colors.fgDefault },
+  input: { minHeight: 52, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, fontSize: 17, color: colors.fgDefault },
 });
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  shotAsk: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  shotAsk: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderControl, backgroundColor: colors.bgCard },
   shotIcon: { width: 52, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: colors.borderDefault },
-  shotAskTitle: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
-  shot: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingLeft: 10, paddingRight: 4, borderRadius: 12, borderWidth: 1.5, borderColor: colors.successBorder, backgroundColor: colors.successBg },
+  shotAskTitle: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
+  shot: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingLeft: 10, paddingRight: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   shotThumb: { width: 52, height: 40, borderRadius: 6, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  shotTitle: { fontSize: 15, fontWeight: '700', color: colors.successFg },
+  shotTitle: { fontSize: 15, fontWeight: '600', color: colors.fgDefault },
   shotSub: { fontSize: 13, lineHeight: 17, color: colors.fgSecondary },
   shotLink: { minHeight: 44, minWidth: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  shotLinkText: { fontSize: 15, fontWeight: '700', color: colors.brandPressed },
-  chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, borderWidth: 1 },
-  chipText: { flexShrink: 1, fontSize: 15, fontWeight: '700' },
-  numbers: { flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  shotLinkText: { fontSize: 15, fontWeight: '600', color: colors.brandPressed },
+  chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, maxWidth: '100%' },
+  chipText: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
+  numbers: { flexDirection: 'row', borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   number: { flex: 1, paddingHorizontal: 12, paddingVertical: 10 },
   numberNext: { borderLeftWidth: 1, borderLeftColor: colors.borderDefault },
-  numberLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1.1, color: colors.fgSecondary },
-  numberValue: { fontSize: 22, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
-  numberDue: { color: colors.brandPressed },
+  numberLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
+  numberValue: { fontSize: 20, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  numberDue: { color: colors.warningFg },
   bigHead: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
-  big: { fontSize: 44, lineHeight: 52, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  big: { fontSize: 40, lineHeight: 48, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
   bigSub: { fontSize: 16, lineHeight: 21, color: colors.fgSecondary },
   section: { marginTop: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 10, backgroundColor: colors.bgCard, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.borderSubtle },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { fontSize: 13, fontWeight: '800', letterSpacing: 1.3, color: colors.fgSecondary },
+  label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   optional: { fontWeight: '600', letterSpacing: 0, color: colors.fgSecondary },
-  need: { fontSize: 14, fontWeight: '700', color: colors.warningFg },
+  need: { fontSize: 13, fontWeight: '600', color: colors.fgSecondary },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  pillOn: { borderWidth: 2, paddingHorizontal: 13.5, borderColor: colors.brandPressed, backgroundColor: colors.brandSoft },
-  pillText: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  pillOn: { borderColor: colors.brandPressed },
+  pillText: { fontSize: 16, fontWeight: '600', color: colors.fgDefault },
   pillTextOn: { color: colors.brandPressed },
-  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  choiceOn: { borderWidth: 2, paddingHorizontal: 13.5, paddingVertical: 11.5, borderColor: colors.brand, backgroundColor: colors.brandSoft },
-  radio: { width: 22, height: 22, marginTop: 1, borderRadius: 11, borderWidth: 2, borderColor: colors.borderStrong, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.brand },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
-  choiceText: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
+  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  choiceOn: { borderColor: colors.brandPressed },
+  radio: { width: 22, height: 22, marginTop: 1, borderRadius: 11, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.brandPressed },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brandPressed },
+  choiceText: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: colors.fgDefault },
   choiceSub: { marginTop: 2, fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { width: '31.6%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 68, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  tileOn: { borderWidth: 2.5, borderColor: colors.brandPressed, backgroundColor: colors.brandSoft },
-  tileText: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
-  tileTextOn: { color: colors.brandPressed },
+  tile: { width: '31.6%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 68, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  tileOn: { borderColor: colors.brandPressed },
+  picked: { position: 'absolute', top: 6, right: 6 },
+  tileText: { fontSize: 16, fontWeight: '600', color: colors.fgDefault },
+  tileTextOn: { fontWeight: '700', color: colors.brandPressed },
   field: { gap: 8 },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  inputBig: { minHeight: 64, borderWidth: 2, borderColor: colors.brand },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  inputBig: { minHeight: 64, borderColor: colors.brandPressed },
   prefix: { marginRight: 8, fontSize: 18, fontWeight: '700', color: colors.fgSecondary },
   prefixBig: { fontSize: 24 },
   input: { flex: 1, minHeight: 48, fontSize: 17, color: colors.fgDefault },
-  inputBigText: { fontSize: 32, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  inputBigText: { fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hint: { fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
   quiet: { fontSize: 16, color: colors.fgSecondary },
   payRow: { paddingVertical: 10, gap: 2 },
   payRowNext: { borderTopWidth: 1, borderTopColor: colors.borderSubtle },
   payRowVoid: { backgroundColor: colors.bgSubtle },
   payTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  payTitle: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
-  payAmount: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  payTitle: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.fgDefault },
+  payAmount: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
   payTip: { color: colors.fgSecondary },
   paySub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   struck: { textDecorationLine: 'line-through', color: colors.fgSecondary },
   voidLine: { fontSize: 14, lineHeight: 19, color: colors.dangerFg },
   // 44 pt to press, without an empty line under it: it takes the row's bottom padding
   voidLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, marginTop: -4, marginBottom: -10 },
-  voidText: { fontSize: 16, fontWeight: '700', color: colors.dangerFg },
+  voidText: { fontSize: 16, fontWeight: '600', color: colors.dangerFg },
 });

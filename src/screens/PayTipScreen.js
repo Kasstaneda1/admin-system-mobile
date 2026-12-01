@@ -15,7 +15,7 @@ import { colors } from '../constants/colors';
 import { firstName } from '../myDay/model';
 import { usd } from '../bill/model';
 import { chargeOf, commaHint, moneyCents, tipButtons, tipPresetsOf } from '../pay/model';
-import { Field } from '../pay/parts';
+import { Field, PickedMark } from '../pay/parts';
 import { Box, Foot, MainButton, TopBar, billStyles } from '../bill/parts';
 import { attemptOf, lockedTipOf } from '../pay/attempts';
 import { entryOf, entryTipLock } from '../pay/cardEntry';
@@ -54,7 +54,7 @@ export default function PayTipScreen({ route, navigation }) {
             </View>
             <View style={[styles.sumCell, styles.sumNext]} accessible accessibilityLabel={`Tip ${usd(ready ? tip : 0)}`}>
               <Text style={styles.sumLabel}>TIP</Text>
-              <Text style={[styles.sumValue, styles.sumTip]}>{usd(ready ? tip : 0)}</Text>
+              <Text style={styles.sumValue}>{usd(ready ? tip : 0)}</Text>
             </View>
           </View>
           <Text style={styles.ask} accessibilityRole="header">Would you like to add a tip?</Text>
@@ -65,6 +65,7 @@ export default function PayTipScreen({ route, navigation }) {
               return (
                 <TouchableOpacity key={b.key} style={[styles.big, on && styles.on, !!lock && !on && styles.off]} onPress={() => pick(b.key)} disabled={!!lock}
                   accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!lock }} accessibilityLabel={b.sub ? `${b.label}, ${b.sub}` : b.label}>
+                  {on ? <PickedMark /> : null}
                   <Text style={[styles.bigText, on && styles.onText]}>{b.label}</Text>
                   {b.sub ? <Text style={styles.bigSub}>{b.sub}</Text> : null}
                 </TouchableOpacity>
@@ -74,11 +75,13 @@ export default function PayTipScreen({ route, navigation }) {
           <View style={styles.row} accessibilityRole="radiogroup">
             <TouchableOpacity style={[styles.small, picked === 'none' && styles.on, !!lock && picked !== 'none' && styles.off]} onPress={() => pick('none')} disabled={!!lock}
               accessibilityRole="radio" accessibilityState={{ checked: picked === 'none', disabled: !!lock }} accessibilityLabel="No tip">
+              {picked === 'none' ? <PickedMark /> : null}
               <Text style={[styles.smallText, picked === 'none' && styles.onText]}>No tip</Text>
               <Text style={styles.bigSub}>$0.00</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.small, picked === 'custom' && styles.on, !!lock && picked !== 'custom' && styles.off]} onPress={() => pick('custom')} disabled={!!lock}
               accessibilityRole="radio" accessibilityState={{ checked: picked === 'custom', disabled: !!lock }} accessibilityLabel="Custom tip">
+              {picked === 'custom' ? <PickedMark /> : null}
               <Text style={[styles.smallText, picked === 'custom' && styles.onText]}>Custom</Text>
               <Text style={styles.bigSub}>Type the dollars</Text>
             </TouchableOpacity>
@@ -103,21 +106,20 @@ export default function PayTipScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   body: { padding: 16, gap: 14, paddingBottom: 24 },
-  sum: { flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  sum: { flexDirection: 'row', borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   sumCell: { flex: 1, paddingHorizontal: 12, paddingVertical: 10 },
   sumNext: { borderLeftWidth: 1, borderLeftColor: colors.borderDefault },
-  sumLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1.1, color: colors.fgSecondary },
-  sumValue: { fontSize: 22, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
-  sumTip: { color: colors.brandPressed },
-  ask: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: colors.fgDefault },
+  sumLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
+  sumValue: { fontSize: 20, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  ask: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: colors.fgDefault },
   askSub: { marginTop: -8, fontSize: 16, lineHeight: 21, color: colors.fgSecondary },
   row: { flexDirection: 'row', gap: 10 },
-  big: { flex: 1, minHeight: 88, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  small: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  on: { borderWidth: 2.5, borderColor: colors.brandPressed, backgroundColor: colors.brandSoft },
-  bigText: { fontSize: 30, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
-  smallText: { fontSize: 19, fontWeight: '800', color: colors.fgDefault },
-  onText: { color: colors.brandPressed },
+  big: { flex: 1, minHeight: 88, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  small: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  on: { borderColor: colors.brandPressed },
+  bigText: { fontSize: 28, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  smallText: { fontSize: 18, fontWeight: '600', color: colors.fgDefault },
+  onText: { fontWeight: '700', color: colors.brandPressed },
   off: { opacity: 0.45 },
   bigSub: { fontSize: 15, color: colors.fgSecondary },
 });

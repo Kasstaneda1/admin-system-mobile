@@ -65,6 +65,10 @@ test('the head: chip, numbers, due and the stage', () => {
   assert.deepEqual(chipOf({ ...ISSUED, delivered_at: null }, NOW), { text: 'Bill NY-1048 · final 2:20 PM, not given', kind: 'warn' });
   assert.equal(chipOf(ISSUED, { date: '2026-11-18', minutes: 0 }).text, 'Bill NY-1048 · given Nov 17');
   assert.deepEqual(numbersOf(PART).map((n) => n.value), ['$175.29', '$100.00', '$75.29']);
+  // Due in dark amber only while money is owed: not at $0.00, not when paid over
+  assert.equal(numbersOf(PART).at(-1).due, true);
+  assert.equal(numbersOf({ ...PART, balance_cents: 0 }).at(-1).due, false);
+  assert.equal(numbersOf({ ...PART, balance_cents: -500 }).at(-1).due, false);
   assert.equal(dueOf({ ...ISSUED, balance_cents: -500 }), 0);
   assert.equal(stageOf(null), 'none');
   assert.equal(stageOf({ ...ISSUED, status: 'draft' }), 'none');

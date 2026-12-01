@@ -328,8 +328,8 @@ const styles = StyleSheet.create({
   cardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   cardText: { fontSize: 18, fontWeight: '700', color: colors.fgDefault },
   change: { paddingHorizontal: 8, paddingVertical: 10 },
-  changeText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
+  changeText: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
   hintLink: { alignSelf: 'flex-start', paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
-  hintLinkText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
+  hintLinkText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },
   consent: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: colors.fgDefault },
 });
