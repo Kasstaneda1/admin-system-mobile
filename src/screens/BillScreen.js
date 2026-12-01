@@ -28,7 +28,6 @@ import { billAPI } from '../services/api';
 import { useAuth } from '../session/AuthContext';
 import { logError } from '../utils/logError';
 import { kindWord, nowWall } from '../myDay/model';
-import { Tag } from '../myDay/parts';
 import { billError, blockersOf, creditNote, deliveryOf, footOf, overApproval, partiesOf, sectionsOf, statusOf, totalsOf } from '../bill/model';
 import { AddRow, Box, Foot, LineRow, MainButton, PlainButton, SectionHead, TopBar, Totals, billStyles } from '../bill/parts';
 import { PriceBookSheet } from '../bill/PriceBookSheet';
@@ -280,8 +279,9 @@ export default function BillScreen({ route, navigation }) {
             <Box kind="done" icon="check" title={deliveryOf(bill, now).title} text={deliveryOf(bill, now).line} />
           ) : null}
           <View style={styles.chipRow}>
-            <Tag tag={status.chip} big />
-            {status.saved ? <Text style={styles.saved}>{status.saved}</Text> : null}
+            <Icon name={status.chip.icon} size={16} color={colors.fgSecondary} />
+            <Text style={styles.chipText}>{status.chip.text}</Text>
+            {status.saved ? <Text style={styles.saved}>{`· ${status.saved}`}</Text> : null}
           </View>
           <View style={styles.card}>
             <View style={styles.cardRow}>
@@ -420,18 +420,19 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { paddingBottom: 24 },
   head: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
-  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  saved: { fontSize: 15, fontWeight: '600', color: colors.fgSecondary },
-  card: { borderRadius: 18, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard, overflow: 'hidden' },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  chipText: { fontSize: 15, fontWeight: '600', color: colors.fgDefault },
+  saved: { fontSize: 15, color: colors.fgSecondary },
+  card: { borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard, overflow: 'hidden' },
   cardRow: { flexDirection: 'row' },
   cardCell: { flex: 1, padding: 12, gap: 2 },
   cardCellLeft: { borderRightWidth: 1, borderRightColor: colors.borderDefault },
   cardAppliance: { padding: 12, gap: 2, borderTopWidth: 1, borderTopColor: colors.borderDefault },
-  cardLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 1.2, color: colors.fgSecondary },
+  cardLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   cardTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
   cardSub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   messageWrap: { paddingHorizontal: 16, paddingBottom: 14, gap: 4 },
-  message: { minHeight: 88, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, fontSize: 17, lineHeight: 22, color: colors.fgDefault, textAlignVertical: 'top' },
+  message: { minHeight: 88, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, fontSize: 17, lineHeight: 22, color: colors.fgDefault, textAlignVertical: 'top' },
   messageState: { fontSize: 13, color: colors.fgSecondary },
   blockers: { paddingHorizontal: 16, paddingTop: 12 },
   retryWrap: { alignSelf: 'stretch' },

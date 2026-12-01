@@ -95,7 +95,7 @@ export function LineTextEditor({ visible, text, lineName, onDone, onClose }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   block: { gap: 6 },
-  card: { minHeight: 56, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard, justifyContent: 'center' },
+  card: { minHeight: 56, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, justifyContent: 'center' },
   text: { fontSize: 16, lineHeight: 22, color: colors.fgDefault },
   empty: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   emptyText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgCard },
   editBody: { flex: 1, padding: 16, gap: 10 },
   editFor: { fontSize: 15, fontWeight: '700', color: colors.fgSecondary },
-  editField: { flex: 1, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, fontSize: 17, lineHeight: 24, color: colors.fgDefault },
+  editField: { flex: 1, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, fontSize: 17, lineHeight: 24, color: colors.fgDefault },
   editFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   count: { fontSize: 13, fontWeight: '600', color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
 });

@@ -118,6 +118,9 @@ test('totals: the design\'s numbers, the tax is the company\'s', () => {
   const withDeposit = totalsOf({ ...BILL, deposits_applied_cents: 10000, balance_cents: 15041, discount_cents: 500 });
   assert.deepEqual(withDeposit.map((r) => r.label), ['Subtotal', 'Discounts', 'Diagnostics credit', 'Queens County, NY (8.875%)', 'Total', 'Deposits applied', 'Balance due']);
   assert.equal(withDeposit.at(-1).value, '$150.41');
+  // owed — amber in the calm look; paid in full — not
+  assert.equal(withDeposit.at(-1).due, true);
+  assert.equal(totalsOf({ ...BILL, balance_cents: 0 }).at(-1).due, false);
   assert.deepEqual(taxOf({ ...BILL, tax_rate: null, tax_name: null }), { label: 'Sales tax', sub: 'None: the company has no default tax', none: true, off: false });
   // TAX-APP: Taxable switched off — 'Tax · turned off' $0.00, the foot says no tax
   const off = { ...BILL, tax_off: true, tax: { source: 'off', tax_id: null, name: null, rate_milli: null }, tax_name: null, tax_rate: null, tax_cents: 0, total_cents: 23000, balance_cents: 23000 };

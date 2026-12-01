@@ -54,15 +54,15 @@ export function PriceBookSheet({ visible, tab: startTab, book, failed, bill, kin
           const busy = adding === r.item.id;
           const dead = r.onBill || adding !== null;
           return (
-            <TouchableOpacity key={r.key} style={[styles.row, r.onBill && styles.rowOn]} disabled={dead} onPress={() => onAdd(r.item)}
+            <TouchableOpacity key={r.key} style={styles.row} disabled={dead} onPress={() => onAdd(r.item)}
               accessibilityRole="button" accessibilityLabel={`${r.name}, ${r.sub}${r.onBill ? ', on the bill' : ''}`} accessibilityState={{ disabled: dead, busy }}>
               <View style={styles.rowBody}>
                 <Text style={[styles.rowName, r.onBill && styles.rowNameOn]}>{r.name}</Text>
                 <Text style={styles.rowSub}>{r.sub}</Text>
               </View>
               {busy ? <ActivityIndicator color={colors.brandPressed} /> : (
-                <View style={[styles.dot, r.onBill && styles.dotOn]}>
-                  <Icon name={r.onBill ? 'check' : 'plus'} size={20} color={r.onBill ? colors.fgOnFill : colors.brandPressed} />
+                <View style={styles.dot}>
+                  <Icon name={r.onBill ? 'check' : 'plus'} size={22} color={r.onBill ? colors.fgSecondary : colors.brandPressed} />
                 </View>
               )}
             </TouchableOpacity>
@@ -81,7 +81,7 @@ export function PriceBookSheet({ visible, tab: startTab, book, failed, bill, kin
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: '800', color: colors.fgDefault },
+  title: { fontSize: 22, fontWeight: '700', color: colors.fgDefault },
   sub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.bgSunken },
   searchInput: { flex: 1, height: 48, fontSize: 17, color: colors.fgDefault },
@@ -89,22 +89,20 @@ const styles = StyleSheet.create({
   tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   tabOn: { backgroundColor: colors.bgCard, shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   tabText: { fontSize: 16, fontWeight: '600', color: colors.fgSecondary },
-  tabTextOn: { fontWeight: '800', color: colors.brandPressed },
+  tabTextOn: { fontWeight: '700', color: colors.fgDefault },
   list: { maxHeight: 300, marginHorizontal: -16 },
   wait: { marginVertical: 24 },
   failed: { gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
   failedText: { fontSize: 15, lineHeight: 20, color: colors.dangerFg },
   retry: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.borderControl, alignItems: 'center', justifyContent: 'center' },
-  retryText: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
+  retryText: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
   empty: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary, paddingHorizontal: 16, paddingVertical: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
-  rowOn: { backgroundColor: colors.brandSoft },
   rowBody: { flex: 1 },
   rowName: { fontSize: 17, fontWeight: '700', color: colors.fgDefault },
-  rowNameOn: { color: colors.brandPressed },
+  rowNameOn: { color: colors.fgSecondary },
   rowSub: { fontSize: 15, color: colors.fgSecondary },
-  dot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft },
-  dotOn: { backgroundColor: colors.brandPressed },
+  dot: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   note: { fontSize: 15, color: colors.fgSecondary, textAlign: 'center', paddingVertical: 10 },
   own: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   ownText: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, textDecorationLine: 'underline' },
