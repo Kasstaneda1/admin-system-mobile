@@ -162,7 +162,7 @@ export default function RouteScreen({ route: nav, navigation }) {
       <StatusBar style="dark" />
       <View style={styles.top}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back to My day">
-          <Icon name="back" size={20} color={colors.fgDefault} />
+          <Icon name="back" size={20} color={colors.brandPressed} />
           <Text style={styles.backText}>My day</Text>
         </TouchableOpacity>
         <View style={styles.titles}>
@@ -267,8 +267,9 @@ export default function RouteScreen({ route: nav, navigation }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgCard },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: colors.borderControl },
-  backText: { fontSize: 16, fontWeight: '600', color: colors.fgDefault },
+  // a plain green link, as the other screens' TopBar (no pill)
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingLeft: 0, paddingRight: 8 },
+  backText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },
   titles: { flex: 1, minWidth: 0 },
   title: { fontSize: 20, lineHeight: 24, fontWeight: '700', color: colors.fgDefault },
   summary: { fontSize: 15, fontWeight: '700', color: colors.fgDefault },

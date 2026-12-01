@@ -61,12 +61,12 @@ export function NoteSheet({ visible, text, sending, failure, bottom, onChangeTex
           <Text style={s.failText}>{failure}</Text>
         </View>
       ) : null}
-      <TouchableOpacity style={[s.primary, off && s.off]} disabled={off} onPress={onSave} accessibilityRole="button"
+      <TouchableOpacity style={[s.primary, off && (sending ? s.off : s.primaryWaits)]} disabled={off} onPress={onSave} accessibilityRole="button"
         accessibilityState={{ disabled: off, busy: !!sending }}>
         {sending ? <ActivityIndicator color={colors.fgOnFill} /> : (
           <>
-            <Icon name="check" size={20} color={colors.fgOnFill} />
-            <Text style={s.primaryText}>{failure ? 'Try again' : 'Save note'}</Text>
+            <Icon name="check" size={20} color={off ? colors.fgDisabled : colors.fgOnFill} />
+            <Text style={[s.primaryText, off && s.primaryTextWaits]}>{failure ? 'Try again' : 'Save note'}</Text>
           </>
         )}
       </TouchableOpacity>
@@ -191,10 +191,13 @@ const s = StyleSheet.create({
   field: { minHeight: 110, maxHeight: 200, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.brandPressed, fontSize: 16, lineHeight: 22, color: colors.fgDefault, backgroundColor: colors.bgCard },
   count: { alignSelf: 'flex-end', marginTop: -4, fontSize: 13, color: colors.fgMutedField },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgSunken, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.fgDefault },
   primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 14, backgroundColor: colors.brandPressed },
   primaryText: { fontSize: 18, fontWeight: '700', color: colors.fgOnFill },
+  // nothing to save yet: grey, as Finish visit waiting (not a pale green)
+  primaryWaits: { backgroundColor: colors.bgSunken },
+  primaryTextWaits: { color: colors.fgDisabled },
   ghost: { height: 48, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, alignItems: 'center', justifyContent: 'center' },
   ghostText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },
   plain: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
