@@ -155,9 +155,16 @@ export function DepositSheet({ visible, bill, sending = false, failure = null, b
   return (
     <Sheet visible={visible} onClose={sending ? () => {} : onClose} bottom={bottom} keyboard>
       <View style={s.sheet}>
-        <View>
-          <Text style={s.sheetTitle} accessibilityRole="header">Deposit</Text>
-          <Text style={s.sheetSub}>{`Bill total ${usd(sheet.total)}`}</Text>
+        {/* the cross on the right of the title (a2): a gloved hand does not always swipe a sheet down */}
+        <View style={s.sheetHead}>
+          <View style={s.sheetHeadText}>
+            <Text style={s.sheetTitle} accessibilityRole="header">Deposit</Text>
+            <Text style={s.sheetSub}>{`Bill total ${usd(sheet.total)}`}</Text>
+          </View>
+          <TouchableOpacity style={s.close} onPress={onClose} disabled={sending} hitSlop={8}
+            accessibilityRole="button" accessibilityLabel="Close" accessibilityState={{ disabled: sending }}>
+            <Icon name="x" size={22} color={colors.fgSecondary} />
+          </TouchableOpacity>
         </View>
         <Text style={s.fieldLabel}>Due now</Text>
         <Field big prefix="$" value={typed} onChange={(t) => { setTyped(t); setTried(false); }} keyboard="decimal-pad" max={12} placeholder="0.00"
@@ -223,6 +230,10 @@ const s = StyleSheet.create({
   nextText: { fontSize: 16, lineHeight: 22, color: colors.fgDefault },
   // the sheet
   sheet: { gap: 12 },
+  sheetHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  sheetHeadText: { flexShrink: 1 },
+  // 44 pt to press; the cross itself sits at the title's top right
+  close: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'flex-start', marginTop: 2, marginRight: -4 },
   sheetTitle: { fontSize: 24, fontWeight: '700', color: colors.fgDefault },
   sheetSub: { fontSize: 16, lineHeight: 21, color: colors.fgSecondary },
   fieldLabel: { fontSize: 15, fontWeight: '600', color: colors.fgSecondary, marginBottom: -6 },
