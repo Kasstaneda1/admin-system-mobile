@@ -107,27 +107,27 @@ const SignaturePad = forwardRef(function SignaturePad({ onDrawn, disabled = fals
 export default SignaturePad;
 
 const styles = StyleSheet.create({
-  box: { height: 170, marginHorizontal: 16, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard, overflow: 'hidden' },
+  box: { height: 170, marginHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, overflow: 'hidden' },
   off: { opacity: 0.5 },
   webBox: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 34, backgroundColor: 'transparent' },
   web: { backgroundColor: 'transparent' },
   x: { position: 'absolute', left: 18, bottom: 46, fontSize: 20, fontWeight: '700', color: colors.fgMutedField },
-  base: { position: 'absolute', left: 18, right: 18, bottom: 40, borderBottomWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong },
+  base: { position: 'absolute', left: 18, right: 18, bottom: 40, borderBottomWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong },
   foot: { position: 'absolute', left: 18, right: 18, bottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cap: { fontSize: 13, color: colors.fgMutedField },
-  clear: { fontSize: 15, fontWeight: '700', color: colors.brandPressed },
+  clear: { fontSize: 15, fontWeight: '600', color: colors.brandPressed },
   clearOff: { color: colors.fgDisabled },
   // the sign screen (design tech-app usab-u3-sign): the box fills its place; ink over all of it
   // but the strip of the name under the line
-  fullBox: { flex: 1, borderRadius: 18, borderWidth: 2, borderColor: colors.borderControl, backgroundColor: colors.bgCard, overflow: 'hidden' },
+  fullBox: { flex: 1, borderRadius: 12, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, overflow: 'hidden' },
   fullWebBox: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 52, backgroundColor: 'transparent' },
   fullX: { position: 'absolute', left: 24, bottom: 90, fontSize: 24, fontWeight: '600', color: colors.fgMutedField },
   // a dashed line: iOS draws no dash on one side alone — a box dashed all round, seen through a
   // strip as high as its border, so only its top edge shows
-  fullBase: { position: 'absolute', left: 24, right: 24, bottom: 82, height: 1.5, overflow: 'hidden' },
-  fullDash: { height: 12, borderWidth: 1.5, borderRadius: 1, borderStyle: 'dashed', borderColor: colors.borderStrong },
+  fullBase: { position: 'absolute', left: 24, right: 24, bottom: 82, height: 1, overflow: 'hidden' },
+  fullDash: { height: 12, borderWidth: 1, borderRadius: 1, borderStyle: 'dashed', borderColor: colors.borderStrong },
   fullCap: { position: 'absolute', left: 24, right: 24, bottom: 46, fontSize: 15, color: colors.fgSecondary },
   pillAt: { position: 'absolute', top: 12, right: 12 },
-  pill: { minHeight: 44, paddingHorizontal: 18, justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  pillText: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
+  pill: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  pillText: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
 });
