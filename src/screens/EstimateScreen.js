@@ -623,8 +623,9 @@ const styles = StyleSheet.create({
   stretch: { alignSelf: 'stretch' },
   noDataText: { fontSize: 16, lineHeight: 22, color: colors.fgSecondary, textAlign: 'center' },
 
-  off: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 16, backgroundColor: colors.warningBg, borderBottomWidth: 1, borderBottomColor: colors.warningBorder },
-  offText: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '600', color: colors.warningFg },
+  // offline: dark amber words and icon, no fill (as My day's NoticeBar)
+  off: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.borderDefault },
+  offText: { flex: 1, fontSize: 14, lineHeight: 18, color: colors.warningFg },
 
   head: { gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -634,7 +635,7 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard, overflow: 'hidden' },
   whoCol: { flex: 1, gap: 2, paddingVertical: 12, paddingHorizontal: 12 },
   whoRight: { borderLeftWidth: 1, borderLeftColor: colors.borderDefault },
-  whoLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.8, color: colors.fgMutedField },
+  whoLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   whoValue: { fontSize: 17, fontWeight: '700', color: colors.fgDefault },
   whoSub: { fontSize: 14, color: colors.fgSecondary },
 
@@ -642,13 +643,14 @@ const styles = StyleSheet.create({
   partName: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
   partNumber: { fontSize: 15, color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
 
-  sectionLit: { borderColor: colors.infoBorder, borderTopWidth: 2, borderBottomWidth: 2, backgroundColor: colors.infoBg },
+  // a few seconds after a push: thin orange lines, the one attention colour — no blue, no fill
+  sectionLit: { borderColor: colors.warningSolid, borderTopWidth: 1, borderBottomWidth: 1 },
   path: { flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingHorizontal: 22, paddingBottom: 2, minHeight: 28 },
   pathStep: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   pathLast: { flex: 0 },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
   dotDone: { borderWidth: 0, backgroundColor: colors.brandPressed },
-  dotNow: { width: 28, height: 28, borderRadius: 14, borderWidth: 4, borderColor: colors.brandSoft, backgroundColor: colors.brandPressed, marginHorizontal: -4 },
+  dotNow: { width: 22, height: 22, borderRadius: 11, borderWidth: 0, backgroundColor: colors.brandPressed, marginHorizontal: -4 },
   link: { flex: 1, height: 2, backgroundColor: colors.borderDefault },
   linkDone: { backgroundColor: colors.brandPressed },
   steps: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 14, fontSize: 15, color: colors.fgSecondary },
@@ -658,7 +660,7 @@ const styles = StyleSheet.create({
   note: { paddingHorizontal: 16, paddingBottom: 12 },
   total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, paddingHorizontal: 16, paddingBottom: 4 },
   totalLabel: { fontSize: 16, color: colors.fgSecondary },
-  totalValue: { fontSize: 17, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  totalValue: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
 
   thread: { paddingBottom: 8 },
   threadWait: { paddingVertical: 24, alignItems: 'center' },
@@ -670,8 +672,9 @@ const styles = StyleSheet.create({
   fromName: { fontSize: 14, fontWeight: '700', color: colors.fgDefault },
   fromRole: { fontSize: 13, color: colors.fgSecondary },
   bub: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  bubMine: { borderBottomLeftRadius: 14, borderBottomRightRadius: 4, borderColor: colors.brand, backgroundColor: colors.brandSoft },
-  bubLit: { borderWidth: 2, borderColor: colors.infoBorder, shadowColor: colors.infoBorder, shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } },
+  // mine: white with a thin green frame (no green fill); lit after a push: a thin orange frame
+  bubMine: { borderBottomLeftRadius: 14, borderBottomRightRadius: 4, borderColor: colors.brand },
+  bubLit: { borderColor: colors.warningSolid },
   bubText: { fontSize: 16, lineHeight: 22, color: colors.fgDefault },
   mention: { fontWeight: '600', color: colors.fgDefault },
   mentionMe: { fontWeight: '700', color: colors.warningFg },
@@ -684,7 +687,7 @@ const styles = StyleSheet.create({
 
   empty: { alignItems: 'center', gap: 6, paddingTop: 16, paddingHorizontal: 24, paddingBottom: 24 },
   art: { width: 96, height: 96 },
-  artCircle: { position: 'absolute', left: 13, top: 14.6, width: 70.4, height: 70.4, borderRadius: 35.2, backgroundColor: colors.brandSoft },
+  artCircle: { position: 'absolute', left: 13, top: 14.6, width: 70.4, height: 70.4, borderRadius: 35.2, backgroundColor: colors.bgSunken },
   artLayer: { position: 'absolute', left: 0, top: 0, width: 96, height: 96 },
   artRoute: { tintColor: colors.brand, opacity: 0.55 },
   artDot: { position: 'absolute', left: 79.2, top: 10.4, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
@@ -702,8 +705,8 @@ const styles = StyleSheet.create({
   pickRole: { fontSize: 13, color: colors.fgSecondary },
   pickLine: { fontSize: 13, color: colors.fgSecondary, paddingHorizontal: 16, paddingVertical: 12 },
   comp: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 8, paddingHorizontal: 12, backgroundColor: colors.bgCard, borderTopWidth: 1, borderTopColor: colors.borderDefault },
-  input: { flex: 1, minHeight: 44, maxHeight: 132, paddingTop: 11, paddingBottom: 11, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.borderControl, fontSize: 16, lineHeight: 22, color: colors.fgDefault },
-  inputOn: { borderWidth: 2, borderColor: colors.brandPressed },
+  input: { flex: 1, minHeight: 44, maxHeight: 132, paddingTop: 11, paddingBottom: 11, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.borderControl, fontSize: 16, lineHeight: 22, color: colors.fgDefault },
+  inputOn: { borderColor: colors.brandPressed },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandPressed },
   sendOff: { backgroundColor: colors.bgSunken },
 

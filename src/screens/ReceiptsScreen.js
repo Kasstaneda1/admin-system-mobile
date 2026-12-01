@@ -30,8 +30,10 @@ export default function ReceiptsScreen({ route, navigation }) {
             <>
               <View style={moneyStyles.head}>
                 <View style={styles.tile} accessible accessibilityLabel={`Total Unsubmitted ${r.total}, ${r.line}`}>
-                  <Text style={[moneyStyles.totalLabel, styles.warn]}>TOTAL UNSUBMITTED</Text>
-                  <Text style={[styles.big, styles.warn]} numberOfLines={1} adjustsFontSizeToFit>{r.total}</Text>
+                  <Text style={moneyStyles.totalLabel}>TOTAL UNSUBMITTED</Text>
+                  {/* no adjustsFontSizeToFit (as Payments, b7ca003): on iOS it drew the amount a few pixels high
+                      when opened from More; 28 pt still fits $1,000,000.00 in the tile */}
+                  <Text style={[styles.big, styles.warn]} numberOfLines={1}>{r.total}</Text>
                   <Text style={styles.sub}>{r.line}</Text>
                 </View>
               </View>
