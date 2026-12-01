@@ -104,11 +104,11 @@ export default function MoreScreen({ navigation }) {
         ) : null}
         {pushOn.row ? (
           <View style={styles.pad}>
-            <TouchableOpacity style={[styles.on, pushOn.row.tone === 'warn' && styles.onWarn]} disabled={!pushOn.row.retry || pushOn.busy}
+            <TouchableOpacity style={styles.on} disabled={!pushOn.row.retry || pushOn.busy}
               onPress={pushOn.retry} accessibilityRole={pushOn.row.retry ? 'button' : 'text'}
               accessibilityLabel={`${pushOn.row.title}. ${pushOn.row.text}`} accessibilityState={{ busy: pushOn.busy }}>
               <Icon name={pushOn.row.tone === 'warn' ? 'warn' : 'checkc'} size={22}
-                color={pushOn.row.tone === 'warn' ? colors.warningFg : pushOn.row.tone === 'ok' ? colors.successFg : colors.fgMutedField} />
+                color={pushOn.row.tone === 'warn' ? colors.warningFg : pushOn.row.tone === 'ok' ? colors.brandPressed : colors.fgMutedField} />
               <View style={styles.offText}>
                 <Text style={[styles.onTitle, pushOn.row.tone === 'warn' && { color: colors.warningFg }]}>{pushOn.row.title}</Text>
                 <Text style={styles.offSub}>{pushOn.busy ? 'Registering this phone…' : pushOn.row.text}</Text>
@@ -138,7 +138,7 @@ export default function MoreScreen({ navigation }) {
               <TouchableOpacity key={row.screen} style={[styles.row, i > 0 && styles.rowLine]}
                 onPress={() => navigation.navigate(row.screen, { from: 'More' })}
                 accessibilityRole="button" accessibilityLabel={`${row.title}, ${row.sub}`}>
-                <View style={styles.tile}><Icon name={row.icon} size={22} color={colors.brandPressed} /></View>
+                <View style={styles.tile}><Icon name={row.icon} size={22} color={colors.fgSecondary} /></View>
                 <View style={styles.rowText}>
                   <Text style={styles.rowTitle}>{row.title}</Text>
                   <Text style={styles.rowSub}>{row.sub}</Text>
@@ -165,34 +165,35 @@ const styles = StyleSheet.create({
   body: { paddingBottom: 24 },
   pad: { paddingHorizontal: 16, paddingTop: 12 },
   me: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft },
-  avatarText: { fontSize: 19, fontWeight: '800', color: colors.brandSoftFg },
+  // the calm look: a grey circle, no mint
+  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken },
+  avatarText: { fontSize: 19, fontWeight: '700', color: colors.fgDefault },
   who: { flex: 1, minWidth: 0 },
-  name: { fontSize: 19, lineHeight: 24, fontWeight: '800', color: colors.fgDefault },
+  name: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: colors.fgDefault },
   role: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   login: { fontSize: 14, lineHeight: 19, color: colors.fgMutedField },
-  off: { gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.warningBorder, backgroundColor: colors.warningBg },
+  // notifications off: a white card, the dark amber only in the words and the icon (no yellow fill)
+  off: { gap: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   offHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   offText: { flex: 1, minWidth: 0 },
   offTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.warningFg },
   offSub: { fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
   // «Notifications: on» (PN-APP): a quiet card; not reaching this phone — the warning colours and a tap to retry
   on: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  onWarn: { borderWidth: 1.5, borderColor: colors.warningBorder, backgroundColor: colors.warningBg },
   onTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
-  offButton: { minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.warningBorder, backgroundColor: colors.bgCard },
-  offButtonText: { fontSize: 16, fontWeight: '700', color: colors.warningFg },
+  offButton: { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  offButtonText: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
   section: { marginTop: 14, backgroundColor: colors.bgCard, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.borderSubtle },
   sectionHead: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingTop: 6 },
-  sectionLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 1, color: colors.fgMutedField },
+  sectionLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingLeft: 16, paddingRight: 12 },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.borderSubtle },
-  tile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft },
+  tile: { width: 32, height: 40, alignItems: 'flex-start', justifyContent: 'center' },
   rowText: { flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
   rowSub: { fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
   out: { paddingTop: 24 },
-  signOut: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  signOutText: { fontSize: 17, fontWeight: '700', color: colors.dangerFg },
+  signOut: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  signOutText: { fontSize: 17, fontWeight: '600', color: colors.dangerFg },
   version: { marginTop: 12, textAlign: 'center', fontSize: 13, color: colors.fgMutedField },
 });

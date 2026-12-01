@@ -8,14 +8,14 @@ import { Tag } from './parts';
 import { Sheet } from './visitBar';
 import { NOTE_MAX } from './notesPhotos';
 
-// A stop's number, coloured as in the day's list: closed grey, now amber, helper violet,
-// planned dark; a stop of a back-and-forth gets an orange ring. Home (the day's start,
+// A stop's number, coloured as in the day's list: closed grey, now amber, planned (the helper's
+// too, the calm look has no violet) dark green; a stop of a back-and-forth gets an orange ring. Home (the day's start,
 // backend #157): the other way round — a white circle, the house and a 2 pt ring in the
 // brand's colour, so it never reads as a stop.
 const DOT = {
   closed: [colors.stateDone, colors.stateDoneFg, colors.stateDoneBorder],
   current: [colors.accent, colors.onAccent, null],
-  helper: [colors.violetBorder, colors.fgOnFill, null],
+  helper: [colors.brandPressed, colors.fgOnFill, null],
   sched: [colors.brandPressed, colors.fgOnFill, null],
   home: [colors.bgCard, colors.brand, colors.brand],
 };
@@ -45,7 +45,7 @@ export function HintBox({ hint, onTell, onOk }) {
         <Text style={s.hintText}>{hint.text}</Text>
         {hint.mark === 'sent' ? (
           <View style={s.sent}>
-            <Icon name="checkc" size={16} color={colors.lateFg} />
+            <Icon name="checkc" size={16} color={colors.fgSecondary} />
             <Text style={s.sentText}>Sent to the office</Text>
           </View>
         ) : null}
@@ -142,21 +142,22 @@ export function TellSheet({ visible, hint, client, own, onChangeOwn, sending, fa
 const s = StyleSheet.create({
   dot: { alignItems: 'center', justifyContent: 'center' },
   dotOnMap: { borderWidth: 2.5, borderColor: colors.bgCard },
-  dotText: { fontWeight: '800', fontVariant: ['tabular-nums'] },
+  dotText: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   ring: { borderWidth: 2.5, borderColor: colors.stateLate, backgroundColor: colors.bgCard },
 
-  hint: { flexDirection: 'row', gap: 10, padding: 12, marginBottom: 10, borderRadius: 14, borderWidth: 2, borderColor: colors.lateBorder, backgroundColor: colors.lateBg },
+  // the back-and-forth hint: a white card, the colour only in the title and the icon
+  hint: { flexDirection: 'row', gap: 10, padding: 12, marginBottom: 10, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   hintIcon: { marginTop: 1 },
   hintBody: { flex: 1, gap: 2 },
-  hintTitle: { fontSize: 16, fontWeight: '800', color: colors.lateFg },
-  hintText: { fontSize: 15, lineHeight: 20, color: colors.lateFg },
+  hintTitle: { fontSize: 16, fontWeight: '700', color: colors.lateFg },
+  hintText: { fontSize: 15, lineHeight: 20, color: colors.fgDefault },
   hintActions: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 },
   tell: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.brandPressed },
   tellText: { fontSize: 15, fontWeight: '700', color: colors.fgOnFill },
   ok: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, justifyContent: 'center' },
-  okText: { fontSize: 15, fontWeight: '700', color: colors.lateFg, textDecorationLine: 'underline' },
+  okText: { fontSize: 15, fontWeight: '600', color: colors.fgSecondary, textDecorationLine: 'underline' },
   sent: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  sentText: { fontSize: 14, fontWeight: '700', color: colors.lateFg },
+  sentText: { fontSize: 14, fontWeight: '600', color: colors.fgSecondary },
 
   // every number in a box of one width, ringed or not, so the rows and the legs line up
   dotBox: { width: 40, alignItems: 'center' },
@@ -164,7 +165,7 @@ const s = StyleSheet.create({
   legLine: { width: 2, alignSelf: 'stretch', marginRight: 29, borderLeftWidth: 2, borderStyle: 'dashed', borderColor: colors.borderStrong },
   legLineBad: { borderStyle: 'solid', borderColor: colors.stateLate },
   legText: { fontSize: 14, fontWeight: '600', color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
-  legTextBad: { fontWeight: '800', color: colors.lateFg },
+  legTextBad: { fontWeight: '700', color: colors.lateFg },
   stop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
   stopBody: { flex: 1, minWidth: 0 },
   stopTitle: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
@@ -172,15 +173,15 @@ const s = StyleSheet.create({
   stopLine: { flexShrink: 1, fontSize: 13, color: colors.fgMutedField },
   homeMissing: { flex: 1, fontSize: 15, color: colors.fgSecondary },
 
-  sheetTitle: { fontSize: 24, fontWeight: '800', color: colors.fgDefault },
+  sheetTitle: { fontSize: 24, fontWeight: '700', color: colors.fgDefault },
   sheetSub: { marginTop: 4, fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   ready: { marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: colors.bgSubtle, borderWidth: 1, borderColor: colors.borderDefault },
   readyText: { fontSize: 16, lineHeight: 22, color: colors.fgDefault },
-  own: { marginTop: 10, minHeight: 88, maxHeight: 160, padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderControl, fontSize: 17, color: colors.fgDefault, textAlignVertical: 'top' },
+  own: { marginTop: 10, minHeight: 88, maxHeight: 160, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.borderControl, fontSize: 17, color: colors.fgDefault, textAlignVertical: 'top' },
   fail: { marginTop: 10, fontSize: 15, fontWeight: '600', color: colors.warningFg },
   send: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 56, marginTop: 14, borderRadius: 14, backgroundColor: colors.brandPressed },
   sendBusy: { opacity: 0.7 },
-  sendText: { fontSize: 18, fontWeight: '800', color: colors.fgOnFill },
+  sendText: { fontSize: 18, fontWeight: '700', color: colors.fgOnFill },
   cancel: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontSize: 16, fontWeight: '600', color: colors.fgSecondary, textDecorationLine: 'underline' },
 });
