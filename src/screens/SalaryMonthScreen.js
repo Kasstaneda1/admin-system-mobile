@@ -74,7 +74,9 @@ export default function SalaryMonthScreen({ route, navigation }) {
         <View style={salaryStyles.pad}>
           <View style={salaryStyles.card}>
             <View style={styles.earn} accessible accessibilityLabel={`Your Earnings ${summary.total}, ${summary.jobs}`}>
-              <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{summary.total}</Text>
+              {/* no adjustsFontSizeToFit (as Payments, b7ca003): on iOS it drew the amount a few pixels high
+                  when the screen changed; 32 pt still fits $1,000,000.00 in the tile */}
+              <Text style={styles.big} numberOfLines={1}>{summary.total}</Text>
               <Text style={styles.sub}>{summary.jobs}</Text>
             </View>
             <View style={styles.rows}>

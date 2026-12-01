@@ -43,11 +43,11 @@ const s = StyleSheet.create({
   finish: { gap: 6, marginTop: 4 },
   finishLabel: { fontSize: 14, fontWeight: '700', color: colors.fgSecondary },
   finishOpt: { fontWeight: '500', color: colors.fgMutedField },
-  finishField: { minHeight: 96, maxHeight: 180, padding: 12, borderRadius: 14, borderWidth: 2, borderColor: colors.brand, fontSize: 16, lineHeight: 22, color: colors.fgDefault, backgroundColor: colors.bgCard },
+  finishField: { minHeight: 96, maxHeight: 180, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.brandPressed, fontSize: 16, lineHeight: 22, color: colors.fgDefault, backgroundColor: colors.bgCard },
   finishMissing: { borderColor: colors.dangerBorder },
   need: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   needText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.dangerFg },
   needQuiet: { fontWeight: '500', color: colors.fgSecondary },
-  fail: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: colors.warningBorder, backgroundColor: colors.warningBg },
+  fail: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   failText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.warningFg },
 });
