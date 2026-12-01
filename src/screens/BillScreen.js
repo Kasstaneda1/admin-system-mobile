@@ -246,7 +246,7 @@ export default function BillScreen({ route, navigation }) {
   quiet.current = !busy && !typing.current;
 
   // ---------- the deposit (DP-APP1) ----------
-  const dep = bill ? depositOf(bill, { money: payments }) : null;
+  const dep = bill ? depositOf(bill, { money: payments, visitId: id }) : null;
   const [depOpen, setDepOpen] = useState(false);
   const [depSending, setDepSending] = useState(false);
   const [depFail, setDepFail] = useState(null);
@@ -259,7 +259,7 @@ export default function BillScreen({ route, navigation }) {
       if (data && data.bill) show(data.bill);
       setDepOpen(false);
     } catch (error) {
-      const failed = requestError(error, { company: bill.company && (bill.company.name || bill.company.legal_name) });
+      const failed = requestError(error, { company: bill.company && (bill.company.name || bill.company.legal_name), paid: sheetOf(bill).paid });
       if (failed.kind === 'gone') { setDepOpen(false); leave(failed.text); return; }
       if (failed.kind === 'failed') logError('Error asking for a deposit:', error);
       setDepFail(failed.text);

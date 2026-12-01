@@ -18,6 +18,13 @@ import { methodWord } from '../pay/model.js';
 import { moneyError, parseMoney } from '../utils/money.js';
 
 const num = (v) => (Number.isFinite(v) ? v : null);
+// The deposit is the business of the visit whose bill it is: an installation carrying the bill sold
+// with a deposit (be#313) takes the rest as an ordinary payment — the Architect on #120. visitId:
+// the visit on the screen (null: not known — as before)
+export function ownBill(bill, visitId) {
+  if (!bill || visitId === null || visitId === undefined || bill.visit_id === null || bill.visit_id === undefined) return true;
+  return Number(bill.visit_id) === Number(visitId);
+}
 const livePayments = (bill) => (Array.isArray(bill.payments) ? bill.payments : []).filter((p) => p && p.kind === 'payment' && !p.voided_at);
 // What came in on the bill: the server's paid_cents, else its live payments
 export function paidOf(bill) {
@@ -35,8 +42,9 @@ const PAID = ['paid', 'overpaid', 'no_charge'];
 //   { mode: 'paid', paid, paidLine, left } — «✓ Deposit paid · cash 1:52 PM $X», «Left · at the
 //        install $Y» in plain black (a4, a5).
 // bill: GET …/bill's bill; money: the technician takes payments (Add and Change only then).
-export function depositOf(bill, { money = true } = {}) {
+export function depositOf(bill, { money = true, visitId = null } = {}) {
   if (!bill || bill.prices_visible === false || !['draft', 'issued'].includes(bill.status)) return null;
+  if (!ownBill(bill, visitId)) return null;
   const requested = num(bill.deposit_requested_cents);
   const due = num(bill.deposit_due_cents);
   const can = bill.can_request_deposit === true && !!money;
@@ -107,12 +115,14 @@ export function restLine(sheet, bill, cents) {
 export const requestBody = (cents, sheet) => ({ amount_cents: cents === null ? null : cents + (sheet ? sheet.paid : 0) });
 
 // The server's refusals in words
-export function requestError(error, { company = null } = {}) {
+// paid: what came in on the bill — the server's max_cents is the request's limit with it, the
+// field is «now» (the Architect on #120)
+export function requestError(error, { company = null, paid = 0 } = {}) {
   const res = error && error.response;
   if (!res) return { kind: 'offline', text: 'No signal. The deposit is not saved: try again when you have signal.' };
   const data = res.data || {};
   switch (data.code) {
-    case 'deposit_too_big': return { kind: 'refused', text: Number.isFinite(data.max_cents) ? `At most ${usd(data.max_cents)}: what is left on the bill.` : 'More than the bill asks for.' };
+    case 'deposit_too_big': return { kind: 'refused', text: Number.isFinite(data.max_cents) ? `At most ${usd(Math.max(0, data.max_cents - (Number(paid) || 0)))}: what is left on the bill.` : 'More than the bill asks for.' };
     case 'deposits_off': return { kind: 'refused', text: `Deposits are off for ${company || 'the company'}. An admin turns them on in Company profile.`, reload: true };
     case 'bill_void': return { kind: 'refused', text: 'This bill is void. The office makes a new one.', reload: true };
     case 'payments_off': return { kind: 'refused', text: 'Taking money is off for you. Ask the office.', reload: true };
@@ -133,7 +143,8 @@ export const nextWords = (dep) => `The office orders the parts and books the ins
 
 // ---------- Get paid (a3) ----------
 // The deposit to take now, or null: due on the bill and not more than the balance
-export function payDeposit(bill, due) {
+export function payDeposit(bill, due, visitId = null) {
+  if (!ownBill(bill, visitId)) return null;
   const d = num(bill && bill.deposit_due_cents);
   if (d === null || d <= 0 || !Number.isFinite(due) || due <= 0) return null;
   return Math.min(d, due);

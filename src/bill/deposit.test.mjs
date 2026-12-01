@@ -77,3 +77,27 @@ test('the refusals in words', () => {
   assert.equal(requestError({ response: { status: 404, data: {} } }).kind, 'gone');
   assert.equal(requestError({ response: { status: 500, data: {} } }).kind, 'failed');
 });
+
+test('an installation carrying the bill sold with a deposit (be#313): no deposit there, the whole rest (the Architect on #120)', () => {
+  // $800 sold on visit 5 with $200 asked; the install is visit 9
+  const sold = (o = {}) => draft({ status: 'issued', visit_id: 5, total_cents: 80000, balance_cents: 80000, payment_status: 'unpaid',
+    deposit_requested_cents: 20000, deposit_due_cents: 20000, ...o });
+  // not paid at the sale: on the install no «Take deposit», Get paid takes all $800
+  assert.equal(depositOf(sold(), { visitId: 9 }), null);
+  assert.equal(payDeposit(sold(), 80000, 9), null);
+  // on its own visit as before
+  assert.equal(depositOf(sold(), { visitId: 5 }).mode, 'due');
+  assert.equal(payDeposit(sold(), 80000, '5'), 20000, 'a route id as text is the same visit');
+  // paid at the sale: no «Deposit paid… Left at the install» on the install itself
+  const paid = sold({ payment_status: 'partly_paid', paid_cents: 20000, balance_cents: 60000, deposit_due_cents: 0, payments: [cash] });
+  assert.equal(depositOf(paid, { visitId: 9 }), null);
+  assert.equal(depositOf(paid, { visitId: 5 }).mode, 'paid');
+  // no visit known (an older caller) or no visit_id on the bill: as before
+  assert.equal(depositOf(paid).mode, 'paid');
+  assert.equal(depositOf({ ...paid, visit_id: undefined }, { visitId: 9 }).mode, 'paid');
+});
+
+test('deposit_too_big says the limit for «now»: max_cents less what is paid', () => {
+  const e = { response: { status: 400, data: { code: 'deposit_too_big', max_cents: 45074 } } };
+  assert.equal(requestError(e, { paid: 20000 }).text, 'At most $250.74: what is left on the bill.');
+});

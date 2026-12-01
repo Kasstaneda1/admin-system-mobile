@@ -46,7 +46,7 @@ import { MethodFields, useMethodForm } from '../pay/MethodForm';
 import { Chip, Field, History, Numbers, Pills, Section, payStyles } from '../pay/parts';
 import { depositPayRows, historyLabel } from '../deposit/model';
 import { Box, Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
-import { DEPOSIT_NOTE, afterLine, payDeposit } from '../bill/deposit';
+import { DEPOSIT_NOTE, afterLine, ownBill, payDeposit } from '../bill/deposit';
 
 
 export default function PayScreen({ route, navigation }) {
@@ -114,7 +114,7 @@ export default function PayScreen({ route, navigation }) {
 
   const due = bill ? dueOf(bill) : 0;
   // the deposit asked on the bill: the amount at first (a3), until Change
-  const depositCents = bill && !changing && pick === 'full' ? payDeposit(bill, due) : null;
+  const depositCents = bill && !changing && pick === 'full' ? payDeposit(bill, due, id) : null;
   const amount = depositCents ? { cents: depositCents, part: depositCents < due, left: due - depositCents, error: null }
     : amountOf({ full: pick === 'full', typed, note }, due);
   const choosePart = (key) => {
@@ -251,7 +251,7 @@ export default function PayScreen({ route, navigation }) {
   // the words under the amount: «Deposit» while it is the deposit (a3), else as before
   const subOf = () => (depositCents && !form.locked ? 'Deposit' : collectSub(shownPart, shownCents, due, balanceWord(bill)));
   // the deposit just taken (a4): the rest waits for the install — Done first, «Collect the rest» quiet
-  const depositTaken = choice && Number.isFinite(bill.deposit_requested_cents) && bill.deposit_due_cents === 0;
+  const depositTaken = choice && ownBill(bill, id) && Number.isFinite(bill.deposit_requested_cents) && bill.deposit_due_cents === 0;
 
   return (
     <SafeAreaView edges={['top']} style={billStyles.screen}>

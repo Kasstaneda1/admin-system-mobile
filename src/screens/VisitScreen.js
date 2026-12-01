@@ -257,11 +257,13 @@ export default function VisitScreen({ route, navigation }) {
     }
   }, [id, userId, fromList, leaveGone, loadPhotos, loadBill, loadApprove]);
 
-  // on opening and every time the screen comes back; every 20 s while it is on the screen
+  // on opening and every time the screen comes back; every 20 s while it is on the screen — not
+  // while a sheet is open or a press waits (as the bill's screen; the Architect on #120)
+  const pollQuiet = useRef(true);
   useFocusEffect(useCallback(() => {
     setTick(Date.now());
     load();
-    const timer = setInterval(() => { load(); }, POLL_MS);
+    const timer = setInterval(() => { if (pollQuiet.current) load(); }, POLL_MS);
     return () => clearInterval(timer);
   }, [load]));
   // the bell: every item of this visit is read once it is open (the Architect's «NT» §7)
@@ -340,7 +342,7 @@ export default function VisitScreen({ route, navigation }) {
     deposits: shown.visit.deposits && Number.isFinite(shown.visit.deposits.open_cents) ? shown.visit.deposits.open_cents : 0 }) : null;
   const threeNext = three && card && card.state === 'closed' && threeOffersNext(three) ? nextButtonOf(next) : null;
   // The deposit asked on the bill (DP-APP1, bill/deposit.js): only with the three and the bill read
-  const dep = three && three.kind === 'three' && known && known.bill ? depositOf(known.bill, { money: payments }) : null;
+  const dep = three && three.kind === 'three' && known && known.bill ? depositOf(known.bill, { money: payments, visitId: id }) : null;
   const depBill = !!dep && dep.mode !== 'add';
   const billButton = closedBill && !steps && !three ? { label: 'Open the bill', onPress: openBill } : null;
   const billLink = closedBill && steps && !three && steps.main && steps.main.key !== 'bill' ? { label: 'Open the bill', onPress: openBill } : null;
@@ -423,7 +425,7 @@ export default function VisitScreen({ route, navigation }) {
       setDepOpen(false);
     } catch (error) {
       if (gone.current) return;
-      const failed = requestError(error, { company: known.bill.company && (known.bill.company.name || known.bill.company.legal_name) });
+      const failed = requestError(error, { company: known.bill.company && (known.bill.company.name || known.bill.company.legal_name), paid: sheetOf(known.bill).paid });
       if (failed.kind === 'gone') { setDepOpen(false); await leaveGone(myDayMark()); return; }
       if (failed.kind === 'failed') logError('Error asking for a deposit:', error);
       setDepFail(failed.text);
@@ -772,6 +774,7 @@ export default function VisitScreen({ route, navigation }) {
     return () => cancelAnimationFrame(frame);
   }, [photoFailed]);
   const [photoSheet, setPhotoSheet] = useState(false);
+  pollQuiet.current = !depOpen && !depSending && !finishOpen && !noteOpen && !photoSheet && !skipKey && !noAccessStep && !sendOpen && !pending && !threeBusy && !diag.sheet.visible;
   const pickNext = useRef(null);                          // 'camera' | 'library', once the sheet has gone
   const [viewer, setViewer] = useState(null);             // the photo open full screen
 

@@ -132,10 +132,17 @@ function signButton(ack, issued, now) {
 // DP-APP1 (design-mockups/deposit a1, a4): a deposit asked on the bill — «$200.00 now» under Get
 // paid while it waits; paid — Get paid is done for this visit («✓ Paid $200.00»), the rest is
 // taken at the install
+// — only on the visit whose bill it is (an installation carrying the sold bill: the whole rest)
 const depositDue = (bill) => (bill && Number.isFinite(bill.deposit_due_cents) ? bill.deposit_due_cents : null);
 const depositAsked = (bill) => !!bill && Number.isFinite(bill.deposit_requested_cents);
+const ownOf = (bill, visit) => !bill || bill.visit_id === null || bill.visit_id === undefined || !visit || visit.id === undefined
+  || Number(bill.visit_id) === Number(visit.id);
 
-function payButton(bill, issued, empty) {
+function payButton(raw, issuedRaw, empty, own = true) {
+  // a carried bill: no deposit words — Get paid on the whole balance, as any bill
+  const strip = (b) => (b && !own ? { ...b, deposit_requested_cents: null, deposit_due_cents: null } : b);
+  const bill = strip(raw);
+  const issued = strip(issuedRaw);
   if (empty) return { state: 'wait', title: 'Get paid', line: 'Add the work first' };
   if (!bill) return { state: 'todo', title: 'Get paid', line: null };
   const now = depositDue(bill) > 0 ? `${usd(depositDue(bill))} now` : null;
@@ -206,7 +213,7 @@ export function threeOf(ctx) {
   const give = list.find((s) => s.key === 'send');
   const buttons = shown.map((s) => {
     const b = s.key === 'sign' ? signButton(ack, issued, now)
-      : s.key === 'pay' ? payButton(bill, issued, empty)
+      : s.key === 'pay' ? payButton(bill, issued, empty, ownOf(bill, visit))
         : sendButton(issued, !!give && give.mode === 'required', now);
     // skipped (visit.steps[].skipped) and not done since: grey, still opens its action — done wins
     const skipped = b.state !== 'done' && b.state !== 'part' ? skippedOf(visit, THREE_KEYS[s.key]) : null;
