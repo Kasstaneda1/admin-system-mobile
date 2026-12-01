@@ -33,7 +33,7 @@ export const fieldFocused = () => {
 // only one left of them is «Next: …» once all three are done (threeNext) and «Customer approves»
 // plain beside Finish. threeBusy / threeFailure / onThree: bill/ThreeParts.js ThreeButtons.
 export function ActionBar({ bar, pending, failure, blocked, bottom, onPress, onRetry, onCancel, onNote = null, bill = null, steps = null, onStep = null, billLink = null,
-  three = null, threeNext = null, threeBusy = null, threeFailure = null, onThree = null, onSkip = null, hint = null }) {
+  three = null, threeNext = null, threeBusy = null, threeFailure = null, onThree = null, onSkip = null, hint = null, takeMain = null }) {
   const main = three ? threeNext : steps && steps.main ? steps.main : null;
   if (bar.empty && !failure && !main && !three) return null;
   const waiting = !!pending && !failure;
@@ -49,8 +49,12 @@ export function ActionBar({ bar, pending, failure, blocked, bottom, onPress, onR
   // d0 (design-mockups/tech-bill-plain): one lit button, what to do now — On my way while the
   // visit is planned (Finish plain under it), then the steps' own (Finish, later the bill's)
   const omwFirst = !!(bar.primary && bar.primary.action === 'omw');
-  const primary = omwFirst ? buttonOf(bar.primary, false)
+  const base = omwFirst ? buttonOf(bar.primary, false)
     : main ? buttonOf(main, true) : bar.primary ? buttonOf(bar.primary, false) : null;
+  // DP-APP1 (design-mockups/deposit a1): while a deposit waits «Take deposit $X» stands in Finish's
+  // place — it opens Get paid (off as Finish would be: a draft is made final on the way)
+  const primary = takeMain && base && base.action === 'finish'
+    ? { ...takeMain, action: 'take_deposit', off: off || !!takeMain.busy, press: takeMain.onPress } : base;
   // with the three: «Customer approves» (a repair, before Finish) stays a plain step beside Finish
   const approve = three && !omwFirst && steps ? [steps.main, steps.second].find((b) => b && b.key === 'approve') || null : null;
   // with the three under it On my way stands alone (README d0: «On my way», then «Finish …»): the
@@ -152,7 +156,7 @@ export function ActionBar({ bar, pending, failure, blocked, bottom, onPress, onR
       ) : primary ? (
         <TouchableOpacity style={[styles.main, isNext && styles.mainNext, primary.off && styles.off]} disabled={primary.off} onPress={primary.press} accessibilityRole="button"
           accessibilityState={{ disabled: primary.off, busy: spinner(primary.action) }}>
-          {spinner(primary.action) ? <ActivityIndicator color={isNext ? colors.fgOnFill : colors.onAccent} /> : (
+          {spinner(primary.action) || primary.busy ? <ActivityIndicator color={isNext ? colors.fgOnFill : colors.onAccent} /> : (
             <>
               <Icon name={primary.icon} size={24} color={isNext ? colors.fgOnFill : colors.onAccent} />
               <Text style={[styles.mainText, isNext && styles.mainTextNext]} numberOfLines={1} adjustsFontSizeToFit>{primary.label}</Text>

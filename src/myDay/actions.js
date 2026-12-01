@@ -54,11 +54,13 @@ function allowedOutcomes(list) {
 // billFinal: the visit's bill is already final (one of the three buttons went before Finish — the
 // Architect, T3, README tech-bill-plain «Первое действие до Finish»): no Deposit taken (the visit
 // has a bill), until the server says so itself (IB-BE: finish_outcomes without it)
+// The server's list decides (the Architect, DP-FIN 2026-12-01: Deposit taken with a final bill
+// whatever was paid, the server lists it); only a card kept without the list drops it then
 const NO_BILL_OUTCOMES = ['deposit'];
 function outcomesOf(visit, billFinal) {
   const allowed = allowedOutcomes(visit.finish_outcomes);
-  const list = allowed.length ? allowed : ALL_OUTCOMES;
-  return billFinal ? list.filter((o) => !NO_BILL_OUTCOMES.includes(o)) : list;
+  if (allowed.length) return allowed;
+  return billFinal ? ALL_OUTCOMES.filter((o) => !NO_BILL_OUTCOMES.includes(o)) : ALL_OUTCOMES;
 }
 // → [{ outcome, title, hint, icon, kind, group }] in the sheet's order
 export function finishChoices(visit, { billFinal = false } = {}) {

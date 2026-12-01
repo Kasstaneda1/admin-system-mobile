@@ -15,6 +15,9 @@
 //   - Over the approval: the draft grew past what the customer approved by the rule of the
 //     place (the server's needs_new) — the amber bar over the total, «Approve again» in it.
 // An issued bill is frozen: it reads the same, nothing to change.
+// The deposit (DP-APP1, design-mockups/deposit): under the totals «+ Add deposit» / «Deposit due
+// now $X» (Change) / «Deposit paid»; the screen reads the bill again every 20 s while open, so the
+// office's deposit shows by itself.
 // No offline queue here: without the connection the bill shows the words and Try again
 // (the offline draft of the design is a later step).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -38,6 +41,8 @@ import { DiagnosisBody, DiagnosisHead, DiagnosisSheet } from '../diagnosis/parts
 import { useDiagnosis } from '../diagnosis/useDiagnosis';
 import { billView } from '../perms/model';
 import { canApprove } from '../approve/model';
+import { POLL_MS, depositOf, requestBody, requestError, sheetOf } from '../bill/deposit';
+import { DepositRows, DepositSheet } from '../bill/DepositParts';
 
 export default function BillScreen({ route, navigation }) {
   const { id, visit = null, create = false } = route.params || {};
@@ -98,7 +103,13 @@ export default function BillScreen({ route, navigation }) {
       if (n === seq.current) setRefreshing(false);
     }
   }, [id, create, show, leave]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  // on opening, on coming back; every 20 s while open — not while a change waits or one types
+  const quiet = useRef(true);
+  useFocusEffect(useCallback(() => {
+    load();
+    const timer = setInterval(() => { if (quiet.current) load(); }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [load]));
 
   // One change at a time: its answer is the whole bill
   const change = useCallback(async (what, request) => {
@@ -232,6 +243,31 @@ export default function BillScreen({ route, navigation }) {
   const perms = billView(user, bill);
   const canEdit = perms.edit;
   const payments = perms.give;
+  quiet.current = !busy && !typing.current;
+
+  // ---------- the deposit (DP-APP1) ----------
+  const dep = bill ? depositOf(bill, { money: payments, visitId: id }) : null;
+  const [depOpen, setDepOpen] = useState(false);
+  const [depSending, setDepSending] = useState(false);
+  const [depFail, setDepFail] = useState(null);
+  const askDeposit = async (cents) => {
+    if (depSending || !bill) return;
+    setDepSending(true);
+    setDepFail(null);
+    try {
+      const data = await billAPI.deposit(id, requestBody(cents, cents === null ? null : sheetOf(bill)));
+      if (data && data.bill) show(data.bill);
+      setDepOpen(false);
+    } catch (error) {
+      const failed = requestError(error, { company: bill.company && (bill.company.name || bill.company.legal_name), paid: sheetOf(bill).paid });
+      if (failed.kind === 'gone') { setDepOpen(false); leave(failed.text); return; }
+      if (failed.kind === 'failed') logError('Error asking for a deposit:', error);
+      setDepFail(failed.text);
+      if (failed.reload) load();
+    } finally {
+      setDepSending(false);
+    }
+  };
   const kind = kindWord({ visit_kind: (bill && bill.visit_kind) || (visit && visit.visit_kind) });
 
   const top = <TopBar back="Visit" title="Bill" onBack={() => navigation.goBack()} />;
@@ -356,6 +392,7 @@ export default function BillScreen({ route, navigation }) {
           <View style={billStyles.section}>
             <SectionHead label="Totals" />
             <Totals rows={totals} />
+            {dep ? <View style={styles.deposit}><DepositRows dep={dep} onBill onDeposit={() => { setDepFail(null); setDepOpen(true); }} /></View> : null}
           </View>
         ) : null}
 
@@ -402,6 +439,8 @@ export default function BillScreen({ route, navigation }) {
       </Foot>
       </KeyboardAvoidingView>
 
+      <DepositSheet visible={depOpen && !!dep} bill={bill} sending={depSending} failure={depFail} bottom={insets.bottom}
+        onAsk={askDeposit} onRemove={() => askDeposit(null)} onClose={() => setDepOpen(false)} />
       <DiagnosisSheet {...diag.sheet} visible={diag.sheet.visible && draft} bottom={insets.bottom}
         onChangeText={diag.setText} onSave={diag.save} onUseTheirs={diag.keepTheirs} onAddMine={diag.addMine} onSaveMine={diag.saveMine} onClose={diag.close} />
       <TaxSheet visible={taxOpen && draft && !!view.tax && view.tax.change} bill={bill} sending={busy === 'tax'} bottom={insets.bottom}
@@ -414,6 +453,7 @@ export default function BillScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  deposit: { gap: 6, marginTop: 8, paddingHorizontal: 16, paddingBottom: 12 },
   flex: { flex: 1 },
   body: { paddingBottom: 24 },
   head: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },

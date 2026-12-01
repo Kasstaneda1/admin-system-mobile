@@ -1,0 +1,103 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { depositOf, dueTyped, paidLineOf, payDeposit, requestBody, requestError, restLine, sheetOf, takeLabel } from './deposit.js';
+
+// The README's example: $450.74, a deposit of $200.00 cash at 1:52 PM, $250.74 left
+const draft = (o = {}) => ({ status: 'draft', total_cents: 45074, deposits_applied_cents: 0, balance_cents: 45074, paid_cents: 0, payments: [],
+  deposit_requested_cents: null, deposit_due_cents: null, can_request_deposit: true, prices_visible: true, ...o });
+const cash = { kind: 'payment', amount_cents: 20000, method: 'cash', received_at: '2026-12-01T18:52:00.000Z', voided_at: null };
+const issuedPaid = (o = {}) => draft({ status: 'issued', label: 'NY-1062', payment_status: 'partly_paid', paid_cents: 20000, balance_cents: 25074,
+  payments: [cash], deposit_requested_cents: 20000, deposit_due_cents: 0, ...o });
+
+test('no request: «+ Add deposit» only with the switch and takes_payments (a2)', () => {
+  assert.deepEqual(depositOf(draft()), { mode: 'add' });
+  assert.equal(depositOf(draft(), { money: false }), null);
+  assert.equal(depositOf(draft({ can_request_deposit: false })), null);
+  assert.equal(depositOf(draft({ can_request_deposit: undefined })), null, 'an older server: nothing');
+  assert.equal(depositOf(draft({ prices_visible: false })), null);
+  assert.equal(depositOf(draft({ status: 'void' })), null);
+  assert.equal(depositOf(draft({ total_cents: 0, balance_cents: 0 })), null, 'nothing to charge for');
+  assert.equal(depositOf(issuedPaid({ deposit_requested_cents: null, deposit_due_cents: null, payment_status: 'paid', balance_cents: 0 })), null);
+  // a part paid, nothing asked: Add deposit with what came in and what is left
+  assert.deepEqual(depositOf(issuedPaid({ deposit_requested_cents: null, deposit_due_cents: null })), { mode: 'add', paid: 20000, left: 25074 });
+});
+
+test('requested, not paid: «Deposit due now», the rest, Change (a1)', () => {
+  const d = depositOf(draft({ deposit_requested_cents: 20000, deposit_due_cents: 20000 }));
+  assert.deepEqual(d, { mode: 'due', due: 20000, rest: 25074, change: true, requested: 20000 });
+  assert.equal(takeLabel(d), 'Take deposit $200.00');
+  // the office set it: a technician without takes_payments sees it, no Change
+  assert.equal(depositOf(draft({ deposit_requested_cents: 20000, deposit_due_cents: 20000 }), { money: false }).change, false);
+  // the switch went off since: still shown (the server keeps the request), no Change
+  assert.equal(depositOf(draft({ deposit_requested_cents: 20000, deposit_due_cents: 20000, can_request_deposit: false })).change, false);
+});
+
+test('paid: «Deposit paid · cash 1:52 PM», what is left; paid in full — nothing of the deposit (a4)', () => {
+  const d = depositOf(issuedPaid());
+  assert.equal(d.mode, 'paid');
+  assert.deepEqual([d.paid, d.left, d.paidLine], [20000, 25074, 'Deposit paid · cash 1:52 PM']);
+  assert.equal(depositOf(issuedPaid({ payment_status: 'paid', balance_cents: 0, paid_cents: 45074 })), null);
+  // part of it paid: still due
+  assert.equal(depositOf(issuedPaid({ paid_cents: 5000, deposit_due_cents: 15000, balance_cents: 40074 })).mode, 'due');
+  // no paid_cents from the server: the live payments count
+  assert.equal(depositOf(issuedPaid({ paid_cents: undefined })).paid, 20000);
+  assert.equal(paidLineOf({ payments: [] }), 'Deposit paid');
+});
+
+test('the sheet: 25 % / 50 % of the total, half up; the max; the body counts what is paid (a2)', () => {
+  const s = sheetOf(draft());
+  assert.deepEqual(s.percents.map((p) => [p.label, p.sub, p.off]), [['25%', '$112.69', false], ['50%', '$225.37', false]]);
+  assert.deepEqual([s.max, s.typed, s.again], [45074, '', false]);
+  assert.deepEqual(dueTyped('200', s), { cents: 20000, error: null });
+  assert.equal(dueTyped('0', s).error, 'Type the amount: dollars and cents, like 200.00.');
+  assert.equal(dueTyped('500', s).error, 'At most $450.74: what is left on the bill.');
+  assert.deepEqual(requestBody(20000, s), { amount_cents: 20000 });
+  assert.deepEqual(requestBody(null, s), { amount_cents: null });
+  const r = restLine(s, draft(), 20000);
+  assert.equal(`${r.lead} ${r.rest} ${r.tail}`, 'The customer pays this now. The rest, $250.74, is paid when the job is done.');
+  // again (Change): the due in the field; with $50 paid the request is typed + paid, the max less it
+  const again = sheetOf(issuedPaid({ paid_cents: 5000, deposit_due_cents: 15000, balance_cents: 40074 }));
+  assert.deepEqual([again.typed, again.again, again.max], ['150.00', true, 40074]);
+  assert.deepEqual(requestBody(15000, again), { amount_cents: 20000 });
+  assert.equal(sheetOf(draft({ deposits_applied_cents: 30000, balance_cents: 15074 })).percents[1].off, true, '50 % over what is left');
+});
+
+test('Get paid takes the deposit, never more than the balance (a3)', () => {
+  assert.equal(payDeposit(draft({ deposit_due_cents: 20000 }), 45074), 20000);
+  assert.equal(payDeposit(draft({ deposit_due_cents: 0 }), 45074), null);
+  assert.equal(payDeposit(draft(), 45074), null);
+  assert.equal(payDeposit(draft({ deposit_due_cents: 50000 }), 45074), 45074);
+});
+
+test('the refusals in words', () => {
+  assert.equal(requestError({}).kind, 'offline');
+  assert.equal(requestError({ response: { status: 400, data: { code: 'deposit_too_big', max_cents: 25074 } } }).text, 'At most $250.74: what is left on the bill.');
+  assert.equal(requestError({ response: { status: 409, data: { code: 'deposits_off' } } }, { company: 'SEMIX CORP' }).text,
+    'Deposits are off for SEMIX CORP. An admin turns them on in Company profile.');
+  assert.equal(requestError({ response: { status: 404, data: {} } }).kind, 'gone');
+  assert.equal(requestError({ response: { status: 500, data: {} } }).kind, 'failed');
+});
+
+test('an installation carrying the bill sold with a deposit (be#313): no deposit there, the whole rest (the Architect on #120)', () => {
+  // $800 sold on visit 5 with $200 asked; the install is visit 9
+  const sold = (o = {}) => draft({ status: 'issued', visit_id: 5, total_cents: 80000, balance_cents: 80000, payment_status: 'unpaid',
+    deposit_requested_cents: 20000, deposit_due_cents: 20000, ...o });
+  // not paid at the sale: on the install no «Take deposit», Get paid takes all $800
+  assert.equal(depositOf(sold(), { visitId: 9 }), null);
+  assert.equal(payDeposit(sold(), 80000, 9), null);
+  // on its own visit as before
+  assert.equal(depositOf(sold(), { visitId: 5 }).mode, 'due');
+  assert.equal(payDeposit(sold(), 80000, '5'), 20000, 'a route id as text is the same visit');
+  // paid at the sale: no «Deposit paid… Left at the install» on the install itself
+  const paid = sold({ payment_status: 'partly_paid', paid_cents: 20000, balance_cents: 60000, deposit_due_cents: 0, payments: [cash] });
+  assert.equal(depositOf(paid, { visitId: 9 }), null);
+  assert.equal(depositOf(paid, { visitId: 5 }).mode, 'paid');
+  // no visit known (an older caller) or no visit_id on the bill: as before
+  assert.equal(depositOf(paid).mode, 'paid');
+  assert.equal(depositOf({ ...paid, visit_id: undefined }, { visitId: 9 }).mode, 'paid');
+});
+
+test('deposit_too_big says the limit for «now»: max_cents less what is paid', () => {
+  const e = { response: { status: 400, data: { code: 'deposit_too_big', max_cents: 45074 } } };
+  assert.equal(requestError(e, { paid: 20000 }).text, 'At most $250.74: what is left on the bill.');
+});
