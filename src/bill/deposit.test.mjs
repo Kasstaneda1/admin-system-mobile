@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { depositOf, dueTyped, paidLineOf, payDeposit, requestBody, requestError, restLine, sheetOf, takeLabel } from './deposit.js';
+import { carriedOf, carriedPaidLine, depositOf, dueTyped, paidLineOf, payDeposit, requestBody, requestError, restLine, sheetOf, takeLabel } from './deposit.js';
 
 // The README's example: $450.74, a deposit of $200.00 cash at 1:52 PM, $250.74 left
 const draft = (o = {}) => ({ status: 'draft', total_cents: 45074, deposits_applied_cents: 0, balance_cents: 45074, paid_cents: 0, payments: [],
@@ -121,4 +121,82 @@ test('the sheet: a percent equal to the limit is on, one cent over it is off (th
   assert.equal(p50.off, false, 'equal to the limit: on');
   const over = sheetOf(draft({ total_cents: 40000, balance_cents: 19999, paid_cents: 20001, payments: [{ ...cash, amount_cents: 20001 }] }));
   assert.equal(over.percents.find((p) => p.key === 'p50').off, true, 'a cent over the limit: off');
+});
+
+// DP-APP2: the installation (visit 24) carrying NY-1062 of the sale visit (13, Nov 26 in New York)
+const sold = (o = {}) => issuedPaid({ visit_id: 13, ...o });
+const JOB = [{ id: 12, scheduled_start: '2026-11-24 10:00:00' }, { id: 13, scheduled_start: '2026-11-26 21:30:00' }, { id: 24, scheduled_start: '2026-12-01 14:00:00' }];
+
+test('carriedOf: the installation shows the sold bill — paid, left to pay, sold when (DP-APP2)', () => {
+  assert.deepEqual(carriedOf(sold(), 24, JOB), {
+    mode: 'carried', paid: 20000, paidLine: 'Paid · cash Dec 1', left: 25074,
+    soldLine: 'Sold on Nov 26. Take the rest when the job is done.',
+  });
+  // the visit's own bill, no visit known, a draft, prices hidden, no bill: not carried
+  assert.equal(carriedOf(sold(), 13, JOB), null);
+  assert.equal(carriedOf(sold(), null, JOB), null);
+  assert.equal(carriedOf(sold({ visit_id: null }), 24, JOB), null);
+  assert.equal(carriedOf(sold({ status: 'draft' }), 24, JOB), null);
+  assert.equal(carriedOf(sold({ status: 'void' }), 24, JOB), null);
+  assert.equal(carriedOf(sold({ prices_visible: false }), 24, JOB), null);
+  assert.equal(carriedOf(null, 24, JOB), null);
+  // the ids as strings still match (ownBill compares numbers)
+  assert.equal(carriedOf(sold({ visit_id: '24' }), 24, JOB), null);
+});
+
+test('carriedOf: the day of the sale — the sale visit\'s New York day, not the issue time; not known — «Sold earlier»', () => {
+  // issued after midnight UTC of Nov 27 — still the Nov 26 visit
+  assert.equal(carriedOf(sold({ issued_at: '2026-11-27T02:40:00.000Z' }), 24, JOB).soldLine, 'Sold on Nov 26. Take the rest when the job is done.');
+  assert.equal(carriedOf(sold({ visit_id: '13' }), 24, JOB).soldLine, 'Sold on Nov 26. Take the rest when the job is done.');
+  assert.equal(carriedOf(sold(), 24, []).soldLine, 'Sold earlier. Take the rest when the job is done.');
+  assert.equal(carriedOf(sold(), 24, undefined).soldLine, 'Sold earlier. Take the rest when the job is done.');
+  assert.equal(carriedOf(sold(), 24, [{ id: 13, scheduled_start: null }]).soldLine, 'Sold earlier. Take the rest when the job is done.');
+});
+
+test('carriedOf: a job deposit the bill took has its own row — paid is the payments alone; left is the server\'s balance (the Architect on #127)', () => {
+  // DP-BE3b: $100 job deposit applied, $50 cash paid, $45.98 left
+  const both = carriedOf(sold({ deposits_applied_cents: 10000, paid_cents: 5000, payments: [{ ...cash, amount_cents: 5000 }], balance_cents: 4598 }), 24, JOB);
+  assert.deepEqual([both.paid, both.paidLine, both.left], [5000, 'Paid · cash Dec 1', 4598]);
+  // the job deposit alone, no payment: nothing «paid» on the bill, but money came in — «Take the rest…»
+  const dep = carriedOf(sold({ deposits_applied_cents: 15000, paid_cents: 0, payments: [], balance_cents: 30074 }), 24, JOB);
+  assert.deepEqual([dep.paid, dep.paidLine, dep.left, dep.soldLine], [0, null, 30074, 'Sold on Nov 26. Take the rest when the job is done.']);
+  // left is the server's number even when it disagrees with total − applied − paid
+  assert.equal(carriedOf(sold({ balance_cents: 999 }), 24, JOB).left, 999);
+  // no balance from the server: no «Left» (null), nothing computed
+  assert.equal(carriedOf(sold({ balance_cents: undefined }), 24, JOB).left, null);
+  assert.equal(carriedOf(sold({ balance_cents: null }), 24, JOB).left, null);
+});
+
+test('carriedOf: New York evening — a payment and a sale at 9:30 PM NY on the 26th say Nov 26 (the Architect on #127)', () => {
+  const evening = carriedOf(sold({ issued_at: '2026-11-27T02:30:00Z', payments: [{ ...cash, received_at: '2026-11-27T02:30:00Z' }] }), 24,
+    [{ id: 13, scheduled_start: '2026-11-26 21:30:00' }]);
+  assert.equal(evening.paidLine, 'Paid · cash Nov 26');
+  assert.equal(evening.soldLine, 'Sold on Nov 26. Take the rest when the job is done.');
+});
+
+test('carriedOf: nothing paid, paid in full, overpaid, one cent left', () => {
+  const none = carriedOf(sold({ paid_cents: 0, payments: [], balance_cents: 45074, payment_status: 'unpaid' }), 24, JOB);
+  assert.deepEqual([none.paid, none.paidLine, none.left, none.soldLine], [0, null, 45074, 'Sold on Nov 26. Take the payment when the job is done.']);
+  const full = carriedOf(sold({ paid_cents: 45074, balance_cents: 0, payment_status: 'paid' }), 24, JOB);
+  assert.deepEqual([full.left, full.soldLine], [0, 'Sold on Nov 26, paid in full.']);
+  // one cent left is still money to take
+  const cent = carriedOf(sold({ paid_cents: 45073, balance_cents: 1 }), 24, JOB);
+  assert.deepEqual([cent.left, cent.soldLine], [1, 'Sold on Nov 26. Take the rest when the job is done.']);
+  // overpaid: nothing left, never a negative amount
+  assert.equal(carriedOf(sold({ balance_cents: -500 }), 24, JOB).left, 0);
+  // a deposit still asked on the sold bill does not make it «Deposit due» on the installation
+  assert.equal(carriedOf(sold({ deposit_requested_cents: 30000, deposit_due_cents: 10000 }), 24, JOB).mode, 'carried');
+  assert.equal(depositOf(sold({ deposit_requested_cents: 30000, deposit_due_cents: 10000 }), { visitId: 24 }), null);
+});
+
+test('carriedPaidLine: one live payment — its method and day; more — how many; voided and tips not counted', () => {
+  assert.equal(carriedPaidLine(sold()), 'Paid · cash Dec 1');
+  assert.equal(carriedPaidLine(sold({ payments: [cash, { ...cash, method: 'check', received_at: '2026-12-02T15:00:00.000Z' }] })), 'Paid · 2 payments');
+  assert.equal(carriedPaidLine(sold({ payments: [cash, { ...cash, voided_at: '2026-12-01T19:00:00.000Z' }] })), 'Paid · cash Dec 1');
+  assert.equal(carriedPaidLine(sold({ payments: [cash, { ...cash, kind: 'tip' }] })), 'Paid · cash Dec 1');
+  assert.equal(carriedPaidLine(sold({ payments: [{ ...cash, method: 'other', method_note: 'Zelle' }] })), 'Paid · Zelle Dec 1');
+  assert.equal(carriedPaidLine(sold({ payments: [{ ...cash, received_at: null }] })), 'Paid · cash');
+  assert.equal(carriedPaidLine(sold({ payments: [] })), 'Paid');
+  // the day of a payment late in the New York evening is its New York day
+  assert.equal(carriedPaidLine(sold({ payments: [{ ...cash, received_at: '2026-11-27T02:40:00.000Z' }] })), 'Paid · cash Nov 26');
 });

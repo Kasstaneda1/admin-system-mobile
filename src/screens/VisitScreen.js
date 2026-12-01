@@ -69,7 +69,7 @@ import { Box } from '../bill/parts';
 import { approveError, approveTile, approveTileAfterIssue, canApprove } from '../approve/model';
 import { payTile } from '../pay/model';
 import { VISIT_HINT, depositRow, noDepositYet } from '../deposit/model';
-import { PAID_HINT, POLL_MS, TAKE_HINT, depositOf, requestBody, requestError, sheetOf, takeLabel } from '../bill/deposit';
+import { PAID_HINT, POLL_MS, TAKE_HINT, carriedOf, depositOf, requestBody, requestError, sheetOf, takeLabel } from '../bill/deposit';
 import { DepositBill, DepositSheet } from '../bill/DepositParts';
 import { approvals } from '../approve/store';
 import { acks } from '../ack/store';
@@ -342,7 +342,10 @@ export default function VisitScreen({ route, navigation }) {
     deposits: shown.visit.deposits && Number.isFinite(shown.visit.deposits.open_cents) ? shown.visit.deposits.open_cents : 0 }) : null;
   const threeNext = three && card && card.state === 'closed' && threeOffersNext(three) ? nextButtonOf(next) : null;
   // The deposit asked on the bill (DP-APP1, bill/deposit.js): only with the three and the bill read
-  const dep = three && three.kind === 'three' && known && known.bill ? depositOf(known.bill, { money: payments, visitId: id }) : null;
+  // DP-APP2: an installation carrying the bill sold with a deposit shows it with what came in and
+  // what is left (bill/deposit.js carriedOf); the job's Deposit tile goes then (the bill takes the money)
+  const dep = three && three.kind === 'three' && known && known.bill
+    ? depositOf(known.bill, { money: payments, visitId: id }) || carriedOf(known.bill, id, shown && shown.visit.job_visits) : null;
   const depBill = !!dep && dep.mode !== 'add';
   const billButton = closedBill && !steps && !three ? { label: 'Open the bill', onPress: openBill } : null;
   const billLink = closedBill && steps && !three && steps.main && steps.main.key !== 'bill' ? { label: 'Open the bill', onPress: openBill } : null;
