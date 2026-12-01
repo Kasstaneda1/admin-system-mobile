@@ -77,7 +77,8 @@ export function AddRow({ text, onPress, off = false }) {
 }
 
 // A box of words, white with a thin grey frame (calm look: no fills for information):
-// info, done, plain — black words; warn — dark amber words («look here»); danger — red words and
+// info, done, plain — black words; warn — dark amber title and icon («look here»), the words under
+// a title grey (Дизайнер к #118); danger — red words and
 // a red frame (errors only). [words, icon, frame]
 const BOX = {
   info: [colors.fgDefault, colors.fgSecondary, colors.borderDefault],
@@ -93,7 +94,7 @@ export function Box({ kind = 'info', icon = 'info', title = null, text = null, c
       <Icon name={icon} size={20} color={iconColor} style={styles.boxIcon} />
       <View style={styles.boxBody}>
         {title ? <Text style={[styles.boxTitle, { color: fg }]}>{title}</Text> : null}
-        {text ? <Text style={[styles.boxText, { color: fg }]}>{text}</Text> : null}
+        {text ? <Text style={[styles.boxText, { color: kind === 'warn' && title ? colors.fgSecondary : fg }]}>{text}</Text> : null}
         {children}
       </View>
     </View>

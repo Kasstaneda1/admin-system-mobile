@@ -62,7 +62,7 @@ export default function PaymentsScreen({ route, navigation }) {
             <SectionHead label="Payments" />
             {p.rows.length ? p.rows.map((r) => (
               <View key={r.key} style={styles.pay} accessible accessibilityLabel={`${r.date}, ${r.amount}`}>
-                <View style={styles.ico}><Icon name="wallet" size={22} color={colors.successFg} /></View>
+                <View style={styles.ico}><Icon name="wallet" size={22} color={colors.fgSecondary} /></View>
                 <Text style={styles.date}>{r.date}</Text>
                 <Text style={styles.amount}>{r.amount}</Text>
               </View>
@@ -77,12 +77,12 @@ export default function PaymentsScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   // Salary's year switcher (SalaryScreen styles.switch), its own block over the total
   switchWrap: { paddingHorizontal: 16, paddingTop: 12, backgroundColor: colors.bgPage },
-  switch: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  switch: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   arrow: { width: 52, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   totalLong: { fontSize: 28, lineHeight: 42 },
-  month: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '800', color: colors.fgDefault },
+  month: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: colors.fgDefault },
   pay: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgCard },
-  ico: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successBg },
+  ico: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   date: { flex: 1, fontSize: 16, color: colors.fgDefault },
-  amount: { fontSize: 16, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  amount: { fontSize: 16, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
 });

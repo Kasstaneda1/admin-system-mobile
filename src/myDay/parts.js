@@ -28,6 +28,7 @@ export function AccessText({ text, style, bigStyle, numberOfLines }) {
 }
 
 // ---------- tags (other screens still use them; My day says it in words now) ----------
+// TAG_FAMILIES: only the Finish sheet's outcome icons still take these colours (visitBar ChoiceBody)
 export const TAG_FAMILIES = {
   done: [colors.successFg, colors.successBg, colors.successBorder],
   diagnostics: [colors.warningFg, colors.warningBg, colors.warningBorder],
@@ -42,15 +43,15 @@ export const TAG_FAMILIES = {
   logged: [colors.neutralFg, colors.bgCard, colors.neutralBorder],
 };
 
-// fixed: the tag never shrinks in its row, the text beside it gives way (a grey row of the
-// day log: its words are short and say what happened)
+// A tag in the calm look (r-rules «Labels: text first»): a small grey icon and grey words — no
+// pill, no fill, no coloured frame, whatever its kind. fixed: the tag never shrinks in its row,
+// the text beside it gives way (a grey row of the day log: its words are short and say what happened)
 export function Tag({ tag, big = false, fixed = false }) {
   if (!tag) return null;
-  const [fg, bg, border] = TAG_FAMILIES[tag.kind] || TAG_FAMILIES.neutral;
   return (
-    <View style={[styles.tag, big && styles.tagBig, fixed && styles.tagFixed, tag.kind === 'logged' && styles.tagDashed, { backgroundColor: bg, borderColor: border }]}>
-      <Icon name={tag.icon} size={14} color={fg} />
-      <Text style={[styles.tagText, big && styles.tagTextBig, { color: fg }]} numberOfLines={1}>{tag.text}</Text>
+    <View style={[styles.tag, fixed && styles.tagFixed]}>
+      <Icon name={tag.icon} size={big ? 16 : 14} color={colors.fgSecondary} />
+      <Text style={[styles.tagText, big && styles.tagTextBig]} numberOfLines={1}>{tag.text}</Text>
     </View>
   );
 }
@@ -312,12 +313,10 @@ export function TabBar({ navigation, bottom, fresh = 0, current = 'My day' }) {
 }
 
 const styles = StyleSheet.create({
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, paddingHorizontal: 7, borderRadius: 11, borderWidth: 1, flexShrink: 1 },
-  tagBig: { height: 26 },
-  tagDashed: { borderStyle: 'dashed' },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 22, flexShrink: 1 },
   tagFixed: { flexShrink: 0 },
-  tagText: { fontSize: 12, fontWeight: '700', flexShrink: 1 },
-  tagTextBig: { fontSize: 13 },
+  tagText: { fontSize: 13, fontWeight: '600', color: colors.fgSecondary, flexShrink: 1 },
+  tagTextBig: { fontSize: 15 },
   mark: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4, paddingHorizontal: 5, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 4 },
   markText: { fontSize: 12, lineHeight: 17, fontWeight: '600', color: colors.fgDefault },
 
