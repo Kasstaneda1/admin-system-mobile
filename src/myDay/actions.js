@@ -54,18 +54,17 @@ function allowedOutcomes(list) {
 // billFinal: the visit's bill is already final (one of the three buttons went before Finish — the
 // Architect, T3, README tech-bill-plain «Первое действие до Finish»): no Deposit taken (the visit
 // has a bill), until the server says so itself (IB-BE: finish_outcomes without it)
-// depositBill (DP-APP1, design-mockups/deposit a4): the final bill carries a deposit asked on it —
-// Deposit taken stays, when the server lists it (its finish_outcomes say whether it may)
+// The server's list decides (the Architect, DP-FIN 2026-12-01: Deposit taken with a final bill
+// whatever was paid, the server lists it); only a card kept without the list drops it then
 const NO_BILL_OUTCOMES = ['deposit'];
-function outcomesOf(visit, billFinal, depositBill = false) {
+function outcomesOf(visit, billFinal) {
   const allowed = allowedOutcomes(visit.finish_outcomes);
-  const list = allowed.length ? allowed : ALL_OUTCOMES;
-  if (billFinal && depositBill && allowed.includes('deposit')) return list;
-  return billFinal ? list.filter((o) => !NO_BILL_OUTCOMES.includes(o)) : list;
+  if (allowed.length) return allowed;
+  return billFinal ? ALL_OUTCOMES.filter((o) => !NO_BILL_OUTCOMES.includes(o)) : ALL_OUTCOMES;
 }
 // → [{ outcome, title, hint, icon, kind, group }] in the sheet's order
-export function finishChoices(visit, { billFinal = false, depositBill = false } = {}) {
-  const list = outcomesOf(visit, billFinal, depositBill);
+export function finishChoices(visit, { billFinal = false } = {}) {
+  const list = outcomesOf(visit, billFinal);
   const own = KIND_OUTCOME[visit.visit_kind];
   const fixed = DONE_ORDER.filter((o) => list.includes(o));
   const done = [...fixed.filter((o) => o === own), ...fixed.filter((o) => o !== own)];
@@ -83,11 +82,11 @@ export function notFixedAt(choices) {
   return choices.findIndex((c) => c.group === 'not');
 }
 // The choice marked when the sheet opens: the server's first, else what the visit was booked for
-export function defaultOutcome(visit, { billFinal = false, depositBill = false } = {}) {
+export function defaultOutcome(visit, { billFinal = false } = {}) {
   const allowed = allowedOutcomes(visit.finish_outcomes);
   const booked = KIND_OUTCOME[visit.visit_kind] || 'done';
   if (!allowed.length) return billFinal && NO_BILL_OUTCOMES.includes(booked) ? 'done' : booked;
-  const list = outcomesOf(visit, billFinal, depositBill);
+  const list = outcomesOf(visit, billFinal);
   return list.length ? list[0] : allowed[0];
 }
 // The words under «The office changed this visit» when an outcome is refused: 'Finish it as:

@@ -243,15 +243,19 @@ test('actionBody: the part goes only with Estimate needed, only what is filled, 
   assert.deepEqual([PART_NAME_MAX, PART_NUMBER_MAX], [500, 100]);
 });
 
-test('the bill is final before Finish (T3, the Architect): no Deposit taken, no No access, no undo of the Finish', () => {
+test('the bill is final before Finish (T3, the Architect): the server\'s outcomes, no No access, no undo of the Finish', () => {
   const onsite = visit({ status: 'in_progress', visit_kind: 'repair', actions: ['finish', 'no_access'], finish_outcomes: ['done', 'deposit', 'diagnostics_only'] });
   assert.deepEqual(finishChoices(onsite).map((c) => c.outcome), ['done', 'deposit', 'diagnostics_only']);
-  assert.deepEqual(finishChoices(onsite, { billFinal: true }).map((c) => c.outcome), ['done', 'diagnostics_only']);
+  // DP-FIN (the Architect, 2026-12-01): with a final bill the server's list decides — Deposit taken when it lists it
+  assert.deepEqual(finishChoices(onsite, { billFinal: true }).map((c) => c.outcome), ['done', 'deposit', 'diagnostics_only']);
+  const without = { ...onsite, finish_outcomes: ['done', 'diagnostics_only'] };
+  assert.deepEqual(finishChoices(without, { billFinal: true }).map((c) => c.outcome), ['done', 'diagnostics_only']);
   // NOT FIXED TODAY stays while something is left under it (README finish-choice)
-  assert.equal(notFixedAt(finishChoices(onsite, { billFinal: true })), 1);
-  assert.equal(notFixedAt(finishChoices({ ...onsite, finish_outcomes: ['done', 'deposit'] }, { billFinal: true })), -1);
-  assert.equal(defaultOutcome({ ...onsite, finish_outcomes: ['deposit', 'done'] }, { billFinal: true }), 'done');
-  assert.equal(defaultOutcome({ ...onsite, finish_outcomes: [] }, { billFinal: true }), 'done');
+  assert.equal(notFixedAt(finishChoices(without, { billFinal: true })), 1);
+  assert.equal(notFixedAt(finishChoices({ ...onsite, finish_outcomes: ['done'] }, { billFinal: true })), -1);
+  // no list kept on the phone: no Deposit taken with a final bill
+  assert.equal(defaultOutcome({ ...onsite, visit_kind: 'diagnostics', finish_outcomes: [] }, { billFinal: true }), 'diagnostics_only');
+  assert.equal(finishChoices({ ...onsite, finish_outcomes: [] }, { billFinal: true }).some((c) => c.outcome === 'deposit'), false);
   assert.equal(barOf(onsite, NOW).noAccess, true);
   assert.equal(barOf(onsite, NOW, { billFinal: true }).noAccess, false);
   const closed = visit({ status: 'completed', outcome: 'done', closed_at: '2026-11-10T15:52:00.000Z', actions: ['undo_finish'], undo_until: '2026-11-10T16:07:00.000Z' });
@@ -299,14 +303,4 @@ test('Undo as a link by the tag (design app-dock): «Undo · 15 min», said in f
   assert.deepEqual(undoLinkOf({ action: 'undo_omw', text: 'On my way at 11:08', left: '15 min to undo' }), { text: 'Undo · 15 min', label: 'Undo On my way, 15 minutes left' });
   assert.deepEqual(undoLinkOf({ action: 'undo_finish', text: 'Diagnostics done at 9:38', left: '1 min to undo' }), { text: 'Undo · 1 min', label: 'Undo Diagnostics done, 1 minute left' });
   assert.equal(undoLinkOf(null), null);
-});
-
-test('DP-APP1: a final bill with a deposit asked keeps Deposit taken — only when the server lists it (deposit a4)', () => {
-  const onsite = visit({ status: 'in_progress', visit_kind: 'diagnostics', actions: ['finish'], finish_outcomes: ['diagnostics_only', 'estimate_needed', 'done', 'deposit'] });
-  assert.deepEqual(finishChoices(onsite, { billFinal: true, depositBill: true }).map((c) => c.outcome), ['done', 'deposit', 'estimate_needed', 'diagnostics_only']);
-  // the server leaves it out (an issued bill, main ac2b1c3): not offered
-  const without = { ...onsite, finish_outcomes: ['diagnostics_only', 'estimate_needed', 'done'] };
-  assert.deepEqual(finishChoices(without, { billFinal: true, depositBill: true }).map((c) => c.outcome), ['done', 'estimate_needed', 'diagnostics_only']);
-  // no list kept on the phone: as before, no Deposit taken with a final bill
-  assert.equal(finishChoices({ ...onsite, finish_outcomes: [] }, { billFinal: true, depositBill: true }).some((c) => c.outcome === 'deposit'), false);
 });

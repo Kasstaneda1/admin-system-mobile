@@ -630,11 +630,11 @@ export default function VisitScreen({ route, navigation }) {
   const billFinal = !!known && known.status === 'issued';
   // «How did it end?»: the choices in the sheet's order, the server's first marked — or the one
   // marked before «Take a deposit», while it is still offered
-  const finishChoicesNow = shown ? finishChoices(shown.visit, { billFinal, depositBill: depBill }) : [];
+  const finishChoicesNow = shown ? finishChoices(shown.visit, { billFinal }) : [];
   // the deposit paid (a4): Deposit taken marked, one tap closes it — when the server offers it
   const finishInitial = finishPick && finishChoicesNow.some((c) => c.outcome === finishPick) ? finishPick
     : dep && dep.mode === 'paid' && finishChoicesNow.some((c) => c.outcome === 'deposit') ? 'deposit'
-      : shown ? defaultOutcome(shown.visit, { billFinal, depositBill: depBill }) : null;
+      : shown ? defaultOutcome(shown.visit, { billFinal }) : null;
   const bar = useMemo(() => (shown ? barOf(shown.visit, nowMs, { billFinal }) : null), [shown, nowMs, billFinal]);
   const undoShown = !!(bar && bar.undo);
   useEffect(() => {
@@ -1196,7 +1196,7 @@ export default function VisitScreen({ route, navigation }) {
           ) : null}
           <FinishSheet visible={finishOpen} choices={finishChoicesNow} initial={finishInitial}
             subtitle={finishSubtitle(shown.visit, n)} bottom={insets.bottom}
-            noDeposit={(outcome) => (depBill ? null : noDepositYet(shown.visit, outcome, { offline: problem === 'offline' }))}
+            noDeposit={(outcome) => (depBill || billFinal ? null : noDepositYet(shown.visit, outcome, { offline: problem === 'offline' }))}
             onTakeDeposit={takeDepositFromFinish}
             onClose={() => setFinishOpen(false)}
             onFinish={finishVisit}
