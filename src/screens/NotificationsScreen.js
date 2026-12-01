@@ -178,7 +178,8 @@ function Row({ view, onOpen, onMore }) {
           <View style={styles.avatar}><Text style={styles.avatarText}>{view.avatar.initials}</Text></View>
         )}
         <View style={styles.itemText}>
-          <Text style={styles.line}>
+          {/* read: grey words, the names too; unread: black, with the orange dot (the Designer on #123) */}
+          <Text style={[styles.line, !view.unread && styles.lineRead]}>
             {view.line.map((p, i) => <Text key={i} style={p.bold ? styles.bold : null}>{p.text}</Text>)}
             {view.quote ? <Text>{` “${view.quote}”`}</Text> : null}
           </Text>
@@ -246,6 +247,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 15, fontWeight: '700', color: colors.fgDefault },
   itemText: { flex: 1, minWidth: 0, gap: 4 },
   line: { fontSize: 16, lineHeight: 21, color: colors.fgDefault },
+  lineRead: { color: colors.fgSecondary },
   bold: { fontWeight: '700' },
   sub: { fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
   moreBtn: { width: 44, height: 44, marginTop: 10, marginRight: 4, alignItems: 'center', justifyContent: 'center' },
