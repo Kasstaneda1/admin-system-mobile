@@ -43,7 +43,7 @@ export function PartCard({ card, onPress }) {
       </View>
       {card.note ? (
         <View style={styles.note}>
-          <Icon name="message" size={15} color={colors.infoFg} style={styles.noteIcon} />
+          <Icon name="message" size={15} color={colors.fgSecondary} style={styles.noteIcon} />
           <Text style={styles.noteText}>{card.note}</Text>
         </View>
       ) : null}
@@ -102,6 +102,7 @@ export default function PartsScreen({ navigation }) {
                 return (
                   <TouchableOpacity key={c.key} style={[styles.chip, on && styles.chipOn]} onPress={() => setFilter(c.key)}
                     accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${c.label}, ${c.count}`}>
+                    {on ? <Icon name="check" size={18} color={colors.brandPressed} /> : null}
                     <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.label}</Text>
                     <Text style={[styles.count, on && styles.countOn, c.need && !on && styles.countNeed]}>{String(c.count)}</Text>
                   </TouchableOpacity>
@@ -141,36 +142,41 @@ export default function PartsScreen({ navigation }) {
 const styles = StyleSheet.create({
   chipsBar: { borderBottomWidth: 1, borderBottomColor: colors.borderDefault, backgroundColor: colors.bgCard },
   chips: { gap: 8, paddingVertical: 10, paddingHorizontal: 16 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  chipOn: { borderColor: colors.brandPressed, backgroundColor: colors.brandPressed },
-  chipText: { fontSize: 15, fontWeight: '700', color: colors.fgDefault },
-  chipTextOn: { color: colors.fgOnFill },
-  count: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, overflow: 'hidden', backgroundColor: colors.bgSunken, fontSize: 12, fontWeight: '700', lineHeight: 22, textAlign: 'center', color: colors.fgDefault },
-  countOn: { backgroundColor: colors.brand, color: colors.fgOnFill },
-  countNeed: { backgroundColor: colors.warningSolid, color: colors.warningOnSolid },
+  // the calm chips (as Unpaid and pay/parts Pills): a thin frame; the chosen one green words, a
+  // green frame and a check before the word — no fill; the count is a plain number
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
+  chipOn: { borderColor: colors.brandPressed },
+  chipText: { fontSize: 15, fontWeight: '600', color: colors.fgDefault },
+  chipTextOn: { fontWeight: '700', color: colors.brandPressed },
+  count: { fontSize: 15, fontWeight: '600', color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
+  countOn: { color: colors.brandPressed },
+  // parts waiting on the technician: the count in dark amber, the one attention colour
+  countNeed: { fontWeight: '700', color: colors.warningFg },
   body: { paddingBottom: 24 },
   group: { gap: 2, paddingTop: 14, paddingBottom: 6, paddingHorizontal: 16 },
-  groupTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 0.8, color: colors.fgMutedField },
+  groupTitle: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   groupLine: { fontSize: 13, color: colors.fgMutedField },
   cards: { gap: 8, paddingHorizontal: 16 },
   card: { gap: 6, paddingVertical: 12, paddingRight: 12, paddingLeft: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  cardNeed: { borderWidth: 1.5, borderColor: colors.warningBorder, borderLeftWidth: 5, borderLeftColor: colors.warningSolid },
+  // needs the technician: the orange bar on the left only (as My day's rows), the frame stays thin and grey
+  cardNeed: { borderLeftWidth: 4, borderLeftColor: colors.warningSolid },
   l1: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   who: { flex: 1, minWidth: 0 },
   clientRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  unread: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.infoBorder },
+  unread: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.warningSolid },
   client: { flexShrink: 1, fontSize: 17, fontWeight: '700', color: colors.fgDefault },
   sub: { fontSize: 13, color: colors.fgSecondary },
   parts: { gap: 3 },
   part: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   partText: { flex: 1, fontSize: 15, lineHeight: 20, color: colors.fgDefault },
   partNumber: { color: colors.fgMutedField, fontVariant: ['tabular-nums'] },
-  note: { flexDirection: 'row', gap: 6, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.infoBg },
+  // the office's note: grey words with an icon, no blue box
+  note: { flexDirection: 'row', gap: 6 },
   noteIcon: { marginTop: 2 },
-  noteText: { flex: 1, fontSize: 14, lineHeight: 19, color: colors.infoFg },
+  noteText: { flex: 1, fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 24 },
   totalLabel: { fontSize: 16, color: colors.fgSecondary },
-  totalValue: { fontSize: 17, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  totalValue: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 48, paddingHorizontal: 24 },
   emptyCircle: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: colors.fgDefault, textAlign: 'center' },

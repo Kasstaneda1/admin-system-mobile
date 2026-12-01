@@ -37,6 +37,7 @@ export default function UnpaidScreen({ route, navigation }) {
                   return (
                     <TouchableOpacity key={t.key} style={[styles.chip, on && styles.chipOn]} onPress={() => setTab(t.key)}
                       accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${t.label}, ${t.count}`}>
+                      {on ? <Icon name="check" size={18} color={colors.brandPressed} /> : null}
                       <Text style={[styles.chipText, on && styles.chipTextOn]}>{t.label}</Text>
                       <Text style={[styles.count, on && styles.countOn]}>{String(t.count)}</Text>
                     </TouchableOpacity>
