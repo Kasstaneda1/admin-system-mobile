@@ -66,14 +66,14 @@ export default function ReceiptsScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { gap: 4, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.warningBorder, backgroundColor: colors.warningBg },
+  tile: { gap: 4, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   warn: { color: colors.warningFg },
-  big: { fontSize: 28, lineHeight: 34, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  big: { fontSize: 28, lineHeight: 34, fontWeight: '700', fontVariant: ['tabular-nums'] },
   sub: { fontSize: 15, color: colors.fgSecondary },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: colors.borderSubtle },
   left: { flex: 1, minWidth: 0, gap: 6 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   client: { flexShrink: 1, fontSize: 17, fontWeight: '700', color: colors.fgDefault },
   date: { fontSize: 15, color: colors.fgSecondary },
-  amount: { fontSize: 17, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  amount: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
 });

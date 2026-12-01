@@ -88,16 +88,16 @@ export default function SalaryScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   body: { paddingBottom: 24 },
-  switch: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  switch: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   arrow: { width: 52, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
-  year: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '800', color: colors.fgDefault },
+  year: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: colors.fgDefault },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { width: '31.5%', flexGrow: 1, minHeight: 84, gap: 2, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  tile: { width: '31.5%', flexGrow: 1, minHeight: 84, gap: 2, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   tileEmpty: { borderColor: colors.bgSubtle, backgroundColor: colors.bgSubtle },
-  tileNow: { borderWidth: 1.5, borderColor: colors.brandPressed, backgroundColor: colors.brandSoft },
+  tileNow: { borderColor: colors.brandPressed },
   tileName: { fontSize: 15, fontWeight: '700', color: colors.fgDefault },
-  tileAmount: { fontSize: 16, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
-  tileSub: { fontSize: 12, color: colors.fgSecondary },
+  tileAmount: { fontSize: 16, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  tileSub: { fontSize: 13, color: colors.fgSecondary },
   tileQuiet: { color: colors.fgMutedField },
   wait: { minHeight: 320 },
 });

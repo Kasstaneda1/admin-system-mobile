@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   payTip: { color: colors.fgSecondary },
   paySub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   struck: { textDecorationLine: 'line-through', color: colors.fgSecondary },
-  voidLine: { fontSize: 14, lineHeight: 19, color: colors.dangerFg },
+  voidLine: { fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
   // 44 pt to press, without an empty line under it: it takes the row's bottom padding
   voidLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, marginTop: -4, marginBottom: -10 },
   voidText: { fontSize: 16, fontWeight: '600', color: colors.dangerFg },

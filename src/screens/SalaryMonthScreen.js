@@ -81,7 +81,7 @@ export default function SalaryMonthScreen({ route, navigation }) {
               {summary.rows.map((r) => {
                 const Wrap = r.go ? TouchableOpacity : View;
                 return (
-                  <Wrap key={r.key} style={[styles.row, r.strong && styles.strong, r.minus && styles.minus]} onPress={r.go ? () => open(r) : undefined}
+                  <Wrap key={r.key} style={[styles.row, r.strong && styles.strong]} onPress={r.go ? () => open(r) : undefined}
                     accessible accessibilityRole={r.go ? 'button' : undefined} accessibilityLabel={`${r.label} ${r.value}${r.sub ? `, ${r.sub}` : ''}`}>
                     <View style={styles.rowLeft}>
                       <Text style={[styles.rowLabel, r.strong && styles.strongLabel, r.minus && styles.minusText]}>{r.label}</Text>
@@ -122,21 +122,20 @@ export default function SalaryMonthScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   earn: { gap: 2, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
-  big: { fontSize: 36, lineHeight: 42, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  big: { fontSize: 32, lineHeight: 38, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
   sub: { fontSize: 14, color: colors.fgSecondary },
   rows: { paddingBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingVertical: 6, paddingLeft: 16, paddingRight: 12, borderTopWidth: 1, borderTopColor: colors.borderSubtle },
   rowLeft: { flex: 1 },
   rowLabel: { fontSize: 16, color: colors.fgSecondary },
-  rowSub: { fontSize: 12, color: colors.fgMutedField },
+  rowSub: { fontSize: 13, color: colors.fgSecondary },
   rowValue: { fontSize: 16, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
-  ok: { color: colors.successFg },
-  strong: { marginVertical: 4, marginHorizontal: 8, paddingLeft: 12, borderRadius: 12, borderTopWidth: 0, backgroundColor: colors.brandSoft },
-  strongLabel: { fontWeight: '800', color: colors.brandSoftFg },
-  strongSub: { fontWeight: '600', color: colors.brandSoftFg },
-  strongValue: { fontSize: 22, fontWeight: '800', color: colors.brandPressed },
-  minus: { borderWidth: 1.5, borderColor: colors.dangerBorder, backgroundColor: colors.dangerBg },
-  minusText: { color: colors.dangerFg },
+  ok: { color: colors.fgDefault },
+  strong: { borderTopWidth: 1, borderTopColor: colors.borderDefault },
+  strongLabel: { fontWeight: '700', color: colors.fgDefault },
+  strongSub: { fontWeight: '600', color: colors.fgSecondary },
+  strongValue: { fontSize: 20, fontWeight: '700', color: colors.fgDefault },
+  minusText: { color: colors.warningFg },
   breakdown: { paddingHorizontal: 16, gap: 10 },
   none: { fontSize: 16, color: colors.fgSecondary },
   bdRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 30 },
