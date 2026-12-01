@@ -13,7 +13,7 @@
 // The request counts the payments in (the server's due = requested − paid): the sheet's field is
 // «Due now», so the body is what is typed plus what is paid already.
 import { balanceOf, usd } from './model.js';
-import { clockAmPm, momentWall } from '../myDay/model.js';
+import { clockAmPm, momentWall, parseWall } from '../myDay/model.js';
 import { monthDay } from '../myDay/visit.js';
 import { methodWord } from '../pay/model.js';
 import { moneyError, parseMoney } from '../utils/money.js';
@@ -80,21 +80,31 @@ export function paidLineOf(bill) {
 // { mode: 'carried', paid, paidLine, left, soldLine } or null (the visit's own bill, a draft, prices
 // hidden). The Designer's a4/a5 rows: «✓ Paid · cash Nov 26 $150.00», «Left to pay $45.98» in dark
 // amber (money to take now), a grey line «Sold on Nov 26. Take the rest when the job is done.»
-export function carriedOf(bill, visitId) {
+// The Architect on #127: paid = paid_cents + deposits_applied_cents (a job deposit the bill took is
+// paid too); left = the server's balance_cents, never counted here (missing — no «Left» row);
+// «Sold on» — the New York day of the sale's visit (jobVisits: visit.job_visits, its wall-clock
+// scheduled_start; not in the list — «Sold earlier»).
+export function carriedOf(bill, visitId, jobVisits = []) {
   if (!bill || visitId === null || visitId === undefined || ownBill(bill, visitId)) return null;
   if (bill.status !== 'issued' || bill.prices_visible === false) return null;
-  const paid = paidOf(bill);
-  const left = Math.max(0, balanceOf(bill));
-  const at = bill.issued_at ? momentWall(bill.issued_at) : null;
-  const sold = at ? `Sold on ${monthDay(at.date)}` : 'Sold earlier';
+  const applied = Math.max(0, Number(bill.deposits_applied_cents) || 0);
+  const paid = paidOf(bill) + applied;
+  const left = Number.isFinite(bill.balance_cents) ? Math.max(0, bill.balance_cents) : null;
+  const sale = (Array.isArray(jobVisits) ? jobVisits : []).find((v) => v && Number(v.id) === Number(bill.visit_id));
+  const day = sale ? parseWall(sale.scheduled_start) : null;
+  const sold = day ? `Sold on ${monthDay(day.date)}` : 'Sold earlier';
   const soldLine = left === 0 ? `${sold}, paid in full.`
     : paid > 0 ? `${sold}. Take the rest when the job is done.` : `${sold}. Take the payment when the job is done.`;
   return { mode: 'carried', paid, paidLine: paid > 0 ? carriedPaidLine(bill) : null, left, soldLine };
 }
-// 'Paid · cash Nov 26' — one live payment: its method and day; more: 'Paid · 2 payments'
+// 'Paid · cash Nov 26' — one live payment: its method and day; a job deposit the bill took alone —
+// 'Paid · job deposit'; more than one (the deposit counts as one) — 'Paid · 2 payments'
 export function carriedPaidLine(bill) {
   const live = livePayments(bill);
-  if (live.length !== 1) return live.length > 1 ? `Paid · ${live.length} payments` : 'Paid';
+  const applied = Number(bill.deposits_applied_cents) > 0 ? 1 : 0;
+  const count = live.length + applied;
+  if (count !== 1) return count > 1 ? `Paid · ${count} payments` : 'Paid';
+  if (applied) return 'Paid · job deposit';
   const p = live[0];
   const how = p.method === 'other' ? (p.method_note || 'other') : methodWord(p.method, p.method_note);
   const at = p.received_at ? momentWall(p.received_at) : null;

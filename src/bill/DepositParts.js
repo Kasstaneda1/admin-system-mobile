@@ -60,7 +60,8 @@ export function DepositBill({ bill, dep, closed = false, onChange = null, onDepo
         <Text style={s.total}>Total</Text>
         <Text style={s.total}>{usd(bill.total_cents)}</Text>
       </View>
-      {Number(bill.deposits_applied_cents) > 0 ? (
+      {/* the installation's sold bill counts a job deposit it took as paid (carried rows): not twice */}
+      {Number(bill.deposits_applied_cents) > 0 && dep.mode !== 'carried' ? (
         <View style={s.row}><Text style={s.name}>Deposits applied</Text><Text style={s.amount}>{usd(-bill.deposits_applied_cents)}</Text></View>
       ) : null}
 
@@ -122,7 +123,7 @@ export function DepositRows({ dep, closed = false, onDeposit = null, onBill = fa
               <Text style={s.amount}>{usd(dep.paid)}</Text>
             </View>
           ) : null}
-          {dep.left > 0 && !onBill ? (
+          {dep.left !== null && dep.left > 0 && !onBill ? (
             <View style={s.row} accessible accessibilityLabel={`Left to pay ${usd(dep.left)}`}>
               <Text style={s.due}>Left to pay</Text>
               <Text style={s.dueAmount}>{usd(dep.left)}</Text>

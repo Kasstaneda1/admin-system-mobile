@@ -345,7 +345,7 @@ export default function VisitScreen({ route, navigation }) {
   // DP-APP2: an installation carrying the bill sold with a deposit shows it with what came in and
   // what is left (bill/deposit.js carriedOf); the job's Deposit tile goes then (the bill takes the money)
   const dep = three && three.kind === 'three' && known && known.bill
-    ? depositOf(known.bill, { money: payments, visitId: id }) || carriedOf(known.bill, id) : null;
+    ? depositOf(known.bill, { money: payments, visitId: id }) || carriedOf(known.bill, id, shown && shown.visit.job_visits) : null;
   const depBill = !!dep && dep.mode !== 'add';
   const billButton = closedBill && !steps && !three ? { label: 'Open the bill', onPress: openBill } : null;
   const billLink = closedBill && steps && !three && steps.main && steps.main.key !== 'bill' ? { label: 'Open the bill', onPress: openBill } : null;
