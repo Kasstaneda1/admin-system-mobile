@@ -271,10 +271,6 @@ export default function BillScreen({ route, navigation }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load({ pull: true })} tintColor={colors.brand} />}>
         <View style={styles.head}>
           {problem ? <Box kind="warn" icon="wifioff" title={problem.kind === 'offline' ? 'No connection' : 'Not refreshed'} text="This is the bill as it was. Pull down to refresh." /> : null}
-          {!draft && bill.status === 'issued' ? (
-            <Box kind="done" icon="checkc" title={`Bill ${bill.label || `#${bill.bill_number}`} is final`}
-              text="It is frozen and has its PDF. To change it now, the office voids and reissues it." />
-          ) : null}
           {bill.status === 'issued' && deliveryOf(bill, now) ? (
             <Box kind="done" icon="check" title={deliveryOf(bill, now).title} text={deliveryOf(bill, now).line} />
           ) : null}
@@ -283,6 +279,7 @@ export default function BillScreen({ route, navigation }) {
             <Text style={styles.chipText}>{status.chip.text}</Text>
             {status.saved ? <Text style={styles.saved}>{`· ${status.saved}`}</Text> : null}
           </View>
+          {status.note ? <Text style={styles.statusNote}>{status.note}</Text> : null}
           <View style={styles.card}>
             <View style={styles.cardRow}>
               <View style={[styles.cardCell, styles.cardCellLeft]}>
@@ -423,6 +420,7 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   chipText: { fontSize: 15, fontWeight: '600', color: colors.fgDefault },
   saved: { fontSize: 15, color: colors.fgSecondary },
+  statusNote: { marginTop: -6, fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   card: { borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard, overflow: 'hidden' },
   cardRow: { flexDirection: 'row' },
   cardCell: { flex: 1, padding: 12, gap: 2 },

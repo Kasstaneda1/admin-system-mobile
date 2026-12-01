@@ -168,7 +168,7 @@ export default function DepositScreen({ route, navigation }) {
           <View style={payStyles.top}>
             {recorded ? (
               <View style={styles.doneBox} accessible accessibilityLabel={`Deposit recorded. ${recordedLine(recorded, jobNumber)}`}>
-                <View style={styles.doneDot}><Icon name="check" size={30} color={colors.fgOnFill} /></View>
+                <Icon name="checkc" size={28} color={colors.fgSecondary} />
                 <View style={styles.flex}>
                   <Text style={styles.doneTitle}>Deposit recorded</Text>
                   <Text style={styles.doneSub}>{recordedLine(recorded, jobNumber)}</Text>
@@ -307,17 +307,16 @@ export default function DepositScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   choices: { gap: 8 },
-  doneBox: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.successBorder, backgroundColor: colors.successBg },
-  doneDot: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successBorder },
-  doneTitle: { fontSize: 24, fontWeight: '800', color: colors.successFg },
+  doneBox: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  doneTitle: { fontSize: 22, fontWeight: '700', color: colors.fgDefault },
   doneSub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   row: { paddingVertical: 10 },
   rowNext: { borderTopWidth: 1, borderTopColor: colors.borderSubtle },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  rowTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.fgDefault },
+  rowTitle: { flex: 1, fontSize: 17, fontWeight: '600', color: colors.fgDefault },
   rowAmount: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
   rowSub: { marginTop: 2, fontSize: 15, color: colors.fgSecondary },
   struck: { textDecorationLine: 'line-through', color: colors.fgSecondary },
   voidLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, minHeight: 44 },
-  voidText: { fontSize: 16, fontWeight: '700', color: colors.dangerFg },
+  voidText: { fontSize: 16, fontWeight: '600', color: colors.dangerFg },
 });

@@ -121,6 +121,8 @@ test('totals: the design\'s numbers, the tax is the company\'s', () => {
   // owed — amber in the calm look; paid in full — not
   assert.equal(withDeposit.at(-1).due, true);
   assert.equal(totalsOf({ ...BILL, balance_cents: 0 }).at(-1).due, false);
+  // paid over (balance under zero) — not owed either (Тимлид к #116: «> 0 → !== 0» must fail)
+  assert.equal(totalsOf({ ...BILL, balance_cents: -500 }).at(-1).due, false);
   assert.deepEqual(taxOf({ ...BILL, tax_rate: null, tax_name: null }), { label: 'Sales tax', sub: 'None: the company has no default tax', none: true, off: false });
   // TAX-APP: Taxable switched off — 'Tax · turned off' $0.00, the foot says no tax
   const off = { ...BILL, tax_off: true, tax: { source: 'off', tax_id: null, name: null, rate_milli: null }, tax_name: null, tax_rate: null, tax_cents: 0, total_cents: 23000, balance_cents: 23000 };
@@ -135,7 +137,7 @@ test('statusOf: draft with the time it was saved, issued with its number', () =>
   assert.deepEqual(statusOf(BILL, NOW), { chip: { text: 'Draft · no number yet', icon: 'doc', kind: 'neutral' }, saved: 'Saved 12:45' });
   assert.equal(statusOf(BILL, { date: '2026-11-12', minutes: 600 }).saved, 'Saved Nov 11');
   const issued = statusOf({ ...BILL, status: 'issued', label: 'NY-1048', issued_at: '2026-11-11T17:41:00Z' }, NOW);
-  assert.deepEqual(issued, { chip: { text: 'Final · NY-1048', icon: 'checkc', kind: 'done' }, saved: 'Frozen 12:41' });
+  assert.deepEqual(issued, { chip: { text: 'Final · NY-1048', icon: 'checkc', kind: 'done' }, saved: '12:41', note: 'To change it now, ask the office to correct it.' });
 });
 
 test('partiesOf: from, to and the appliance of the visit', () => {
