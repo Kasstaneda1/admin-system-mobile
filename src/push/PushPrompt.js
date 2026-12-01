@@ -35,7 +35,7 @@ export default function PushPrompt({ bottom }) {
   return (
     <Sheet visible={visible} onClose={() => close(false)} onDismiss={gone} bottom={bottom}>
       <View style={styles.body}>
-        <View style={styles.badge}><Icon name="info" size={28} color={colors.brand} /></View>
+        <View style={styles.badge}><Icon name="info" size={28} color={colors.fgSecondary} /></View>
         <Text style={styles.title} accessibilityRole="header">{PUSH_PROMPT.title}</Text>
         <Text style={styles.text}>{PUSH_PROMPT.text}</Text>
         <TouchableOpacity style={styles.yes} onPress={() => close(true)} accessibilityRole="button">
@@ -51,7 +51,7 @@ export default function PushPrompt({ bottom }) {
 
 const styles = StyleSheet.create({
   body: { gap: 10, paddingTop: 4 },
-  badge: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft },
+  badge: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken },
   title: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: colors.fgDefault },
   text: { fontSize: 16, lineHeight: 22, color: colors.fgSecondary },
   yes: { marginTop: 6, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand },

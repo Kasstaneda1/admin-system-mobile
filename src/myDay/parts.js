@@ -28,21 +28,6 @@ export function AccessText({ text, style, bigStyle, numberOfLines }) {
 }
 
 // ---------- tags (other screens still use them; My day says it in words now) ----------
-// TAG_FAMILIES: only the Finish sheet's outcome icons still take these colours (visitBar ChoiceBody)
-export const TAG_FAMILIES = {
-  done: [colors.successFg, colors.successBg, colors.successBorder],
-  diagnostics: [colors.warningFg, colors.warningBg, colors.warningBorder],
-  deposit: [colors.indigoFg, colors.indigoBg, colors.indigoBorder],
-  estimate: [colors.indigoFg, colors.indigoBg, colors.indigoBorder],
-  installation: [colors.brandSoftFg, colors.brandSoft, colors.brand],
-  recall: [colors.infoFg, colors.infoBg, colors.infoBorder],
-  onway: [colors.infoFg, colors.infoBg, colors.infoBorder],
-  helper: [colors.violetFg, colors.violetBg, colors.violetBorder],
-  neutral: [colors.neutralFg, colors.neutralBg, colors.neutralBorder],
-  // the day log (the office took the visit off the day): a white tag with a dashed grey border
-  logged: [colors.neutralFg, colors.bgCard, colors.neutralBorder],
-};
-
 // A tag in the calm look (r-rules «Labels: text first»): a small grey icon and grey words — no
 // pill, no fill, no coloured frame, whatever its kind. fixed: the tag never shrinks in its row,
 // the text beside it gives way (a grey row of the day log: its words are short and say what happened)

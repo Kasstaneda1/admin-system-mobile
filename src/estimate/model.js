@@ -17,7 +17,7 @@ import { partsOf, partnerOf, shortDate } from '../parts/model.js';
 // No Answer and Declined stand off it
 export const PATH = ['diagnostics', 'sold', 'in_transit', 'arrived', 'on_board', 'scheduled', 'installed'];
 const OFF_PATH = ['thinking', 'no_answer', 'declined'];
-// [word, tag family (myDay/parts.js TAG_FAMILIES), icon]; the four stages as on Parts
+// [word, tag kind (the calm Tag draws it grey whatever the kind), icon]; the four stages as on Parts
 const STATUS = {
   diagnostics: ['Diagnostics', 'diagnostics', 'search'],
   thinking: ['Thinking', 'neutral', 'clock'],

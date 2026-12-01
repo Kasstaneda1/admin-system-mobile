@@ -5,7 +5,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
 import Icon from './Icon';
-import { TAG_FAMILIES } from './parts';
 import { FinishDiagnosisField } from '../diagnosis/field';
 import { PART_NAME_MAX, PART_NUMBER_MAX, finishTitle, notFixedAt } from './actions';
 import { SkipButton, ThreeButtons, ThreeTiles } from '../bill/ThreeParts';
@@ -295,11 +294,11 @@ export function Sheet({ visible, onClose, children, bottom, keyboard = false, on
 // An outcome's icon, name and hint (design finish-choice .fc-ic .fc-tx); wrap: the hint may take
 // two lines (the plain line of one outcome), else one line at 390 pt
 function ChoiceBody({ choice, wrap = false }) {
-  const [fg, bg, border] = TAG_FAMILIES[choice.kind] || TAG_FAMILIES.neutral;
+  // the calm look: a grey icon, no coloured tile (the outcome's kind lives in its words)
   return (
     <>
-      <View style={[styles.choiceIcon, { backgroundColor: bg, borderColor: border }]}>
-        <Icon name={choice.icon} size={22} color={fg} />
+      <View style={styles.choiceIcon}>
+        <Icon name={choice.icon} size={22} color={colors.fgSecondary} />
       </View>
       <View style={styles.choiceText}>
         <Text style={styles.choiceTitle}>{choice.title}</Text>
@@ -532,44 +531,46 @@ const styles = StyleSheet.create({
   // Part needed · Part # (design app-finish .vd-pr)
   partRow: { flexDirection: 'row', gap: 12, marginTop: 4 },
   partCell: { flex: 1, minWidth: 0, gap: 6 },
-  partLabel: { fontSize: 14, fontWeight: '700', color: colors.fgSecondary },
+  partLabel: { fontSize: 14, fontWeight: '600', color: colors.fgSecondary },
   partOpt: { fontWeight: '500', color: colors.fgMutedField },
-  partField: { minHeight: 52, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderControl, fontSize: 16, color: colors.fgDefault, backgroundColor: colors.bgCard },
+  partField: { minHeight: 52, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, fontSize: 16, color: colors.fgDefault, backgroundColor: colors.bgCard },
   mainWaits: { backgroundColor: colors.bgSunken },
   mainTextWaits: { color: colors.fgDisabled },
   // room under the last field: Part needed / Part # never end under Finish visit (QA Б13)
   sheetScrollBody: { gap: 10, paddingBottom: 16 },
   grab: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 6, backgroundColor: colors.borderStrong },
-  step: { fontSize: 12, fontWeight: '700', letterSpacing: 1.2, color: colors.fgSecondary },
-  title: { fontSize: 24, fontWeight: '800', color: colors.fgDefault },
+  step: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
+  title: { fontSize: 24, fontWeight: '700', color: colors.fgDefault },
   sub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   // «How did it end?» (design finish-choice .fc-t .fc-s): 26 pt, the line under it 16 pt
-  finishTitle: { fontSize: 26, fontWeight: '800', color: colors.fgDefault },
+  finishTitle: { fontSize: 26, fontWeight: '700', color: colors.fgDefault },
   finishSub: { fontSize: 16, lineHeight: 21, color: colors.fgSecondary, marginTop: -6 },
   choices: { gap: 8 },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  choiceOn: { borderWidth: 2.5, paddingVertical: 7, paddingHorizontal: 11, borderColor: colors.brandPressed, backgroundColor: colors.brandSoft },
+  // as pay/parts Choice: a thin frame; the chosen one a green frame and the radio's green dot, no fill
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  choiceOn: { borderColor: colors.brandPressed },
   // one outcome: a grey line, nothing to press (.fc-one)
-  choiceOne: { paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgSubtle },
-  choiceIcon: { width: 42, height: 42, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  choiceOne: { paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgCard },
+  choiceIcon: { width: 28, height: 42, alignItems: 'center', justifyContent: 'center' },
   choiceText: { flex: 1, minWidth: 0 },
-  choiceTitle: { fontSize: 18, fontWeight: '700', color: colors.fgDefault },
+  choiceTitle: { fontSize: 17, fontWeight: '600', color: colors.fgDefault },
   choiceHint: { fontSize: 15, color: colors.fgSecondary },
   // NOT FIXED TODAY (.fc-div): 13 pt, 800, spaced, a line to the right
   divider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, marginBottom: -2 },
-  dividerText: { fontSize: 13, fontWeight: '800', letterSpacing: 1, color: colors.fgMutedField },
+  dividerText: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.borderDefault },
   // Deposit taken with no deposit (.fc-warn)
-  noDeposit: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.warningBorder, backgroundColor: colors.warningBg },
+  // dark amber words, no yellow box
+  noDeposit: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingHorizontal: 2 },
   noDepositText: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.warningFg, paddingVertical: 8 },
   noDepositLink: { minHeight: 44, marginLeft: 'auto', justifyContent: 'center' },
   noDepositLinkText: { fontSize: 15, fontWeight: '700', color: colors.brandPressed, textDecorationLine: 'underline' },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.brandPressed, backgroundColor: colors.brandPressed },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.fgOnFill },
-  ghost: { height: 56, borderRadius: 14, borderWidth: 1.5, borderColor: colors.brandPressed, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.brandPressed },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brandPressed },
+  ghost: { height: 48, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, alignItems: 'center', justifyContent: 'center' },
   noteBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  ghostText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
+  ghostText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },
   plain: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   plainText: { fontSize: 17, fontWeight: '600', color: colors.fgDefault, textDecorationLine: 'underline' },
 });
