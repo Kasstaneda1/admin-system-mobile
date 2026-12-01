@@ -79,7 +79,10 @@ export function cardTag(visit, { n = null, now }) {
   const tag = tagOf(visit, { long: true });
   if (tag) return tag;
   const day = dayWord(date, now);
-  const words = n ? `Stop ${n} · ${day.toLowerCase()}` : day;
+  // after «Stop 2 ·» only the relative words go small ('today'); a weekday and a date keep their
+  // capital: 'Stop 1 · Thu', 'Stop 2 · Nov 26' (not 'nov 26')
+  const small = ['Today', 'Tomorrow', 'Yesterday'].includes(day) ? day.toLowerCase() : day;
+  const words = n ? `Stop ${n} · ${small}` : day;
   return { kind: 'neutral', icon: 'cal', text: words || 'Planned' };
 }
 

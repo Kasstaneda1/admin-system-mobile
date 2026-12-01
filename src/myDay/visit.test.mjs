@@ -84,7 +84,10 @@ test('planned: the stop of the day, a recall costs nothing', () => {
   assert.deepEqual(tilesOf(chen, NOW).map((t) => [t.label, t.big, t.small]), [['Window', '3–6', ''], ['Plan', '3:45', '1h'], ['Fee', 'No charge', 'recall']]);
   // another day: the tag and the window say which
   const thu = card({ date: '2026-11-12', w0: '09:00', w1: '12:00', p: '09:30' });
-  assert.equal(cardTag(thu, { n: 1, now: NOW }).text, 'Stop 1 · thu');
+  assert.equal(cardTag(thu, { n: 1, now: NOW }).text, 'Stop 1 · Thu');
+  // a date further on keeps its capital (was 'Stop 2 · nov 26')
+  assert.equal(cardTag(card({ date: '2026-11-26' }), { n: 2, now: NOW }).text, 'Stop 2 · Nov 26');
+  assert.equal(cardTag(card({ date: '2026-11-09' }), { n: 3, now: NOW }).text, 'Stop 3 · yesterday');
   assert.equal(cardTag(card({ date: '2026-11-11' }), { n: 2, now: NOW }).text, 'Stop 2 · tomorrow');
   assert.equal(cardTag(thu, { now: NOW }).text, 'Thu');
   assert.deepEqual(tilesOf(thu, NOW)[0], { key: 'window', label: 'Window', big: '9–12', small: 'Thu', struck: false });

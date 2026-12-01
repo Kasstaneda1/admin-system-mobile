@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   brandName: {
     marginTop: 14,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 2.8,
     color: colors.headerFgMuted,
   },
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 38,
     lineHeight: 42,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.76,
     color: colors.fgOnFill,
   },
@@ -273,10 +273,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: colors.brandSoft,
-    color: colors.brandSoftFg,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    color: colors.fgDefault,
     fontSize: 15,
-    fontWeight: '600',
     lineHeight: 20,
   },
   field: {
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     color: colors.fgSecondary,
   },
   input: {
@@ -292,16 +292,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     height: 56,
-    paddingHorizontal: 14 - 1.5,
+    paddingHorizontal: 14 - 1,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.borderControl,
     backgroundColor: colors.bgCard,
   },
   inputFocused: {
-    paddingHorizontal: 14 - 2.5,
-    borderWidth: 2.5,
-    borderColor: colors.brand,
+    borderColor: colors.brandPressed,
   },
   inputIcon: {
     width: 18,
@@ -323,16 +321,16 @@ const styles = StyleSheet.create({
   showIcon: {
     width: 18,
     height: 18,
-    tintColor: colors.brand,
+    tintColor: colors.brandPressed,
   },
   showText: {
     fontSize: 15,
-    fontWeight: '700',
-    color: colors.brand,
+    fontWeight: '600',
+    color: colors.brandPressed,
   },
   button: {
-    height: 60,
-    borderRadius: 14,
+    height: 54,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.warningSolid,
@@ -341,8 +339,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   buttonText: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '700',
     color: colors.warningOnSolid,
   },
   note: {

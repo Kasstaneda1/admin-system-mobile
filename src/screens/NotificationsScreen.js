@@ -165,18 +165,17 @@ export default function NotificationsScreen({ navigation }) {
 // the grey line; «⋯» on the right
 function Row({ view, onOpen, onMore }) {
   const sys = !view.avatar.initials;
-  const tone = view.avatar.tone === 'part' ? [colors.successBg, colors.successBorder, colors.successFg] : [colors.warningBg, colors.warningBorder, colors.warningFg];
   return (
-    <View style={[styles.item, view.unread && styles.itemUnread]}>
+    <View style={styles.item}>
       <TouchableOpacity style={styles.itemMain} onPress={onOpen} accessibilityRole="button"
         accessibilityLabel={`${view.unread ? 'Unread. ' : ''}${lineText(view)}. ${view.sub}`}>
         {view.unread ? <View style={styles.dot} /> : null}
         {sys ? (
-          <View style={[styles.avatar, { backgroundColor: tone[0], borderWidth: 1, borderColor: tone[1] }]}>
-            <Icon name={view.avatar.icon} size={20} color={tone[2]} />
+          <View style={styles.avatar}>
+            <Icon name={view.avatar.icon} size={20} color={colors.fgSecondary} />
           </View>
         ) : (
-          <View style={[styles.avatar, styles.avatarPerson]}><Text style={styles.avatarText}>{view.avatar.initials}</Text></View>
+          <View style={styles.avatar}><Text style={styles.avatarText}>{view.avatar.initials}</Text></View>
         )}
         <View style={styles.itemText}>
           <Text style={styles.line}>
@@ -196,7 +195,7 @@ function Row({ view, onOpen, onMore }) {
 function Empty() {
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyArt}><Icon name="bell" size={40} color={colors.successFg} /></View>
+      <View style={styles.emptyArt}><Icon name="bell" size={40} color={colors.fgSecondary} /></View>
       <Text style={styles.emptyTitle}>{EMPTY_WORDS.title}</Text>
       <Text style={styles.emptyText}>{EMPTY_WORDS.text}</Text>
     </View>
@@ -228,7 +227,7 @@ function Sheet({ view, bottom, onClose, onToggle }) {
 const styles = StyleSheet.create({
   top: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, gap: 12, backgroundColor: colors.bgCard },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  title: { fontSize: 30, fontWeight: '800', color: colors.fgDefault },
+  title: { fontSize: 30, fontWeight: '700', color: colors.fgDefault },
   readAll: { minHeight: 44, justifyContent: 'center' },
   readAllText: { fontSize: 16, fontWeight: '700', color: colors.brandPressed },
   seg: { flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: colors.bgSubtle },
@@ -236,15 +235,15 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: colors.bgCard, shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   segText: { fontSize: 16, fontWeight: '700', color: colors.fgSecondary },
   segTextOn: { color: colors.fgDefault },
-  segCount: { minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, overflow: 'hidden', backgroundColor: colors.infoBorder, color: colors.fgOnFill, fontSize: 12, fontWeight: '800', lineHeight: 22, textAlign: 'center' },
-  day: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8, fontSize: 13, fontWeight: '800', letterSpacing: 1, color: colors.fgMutedField },
+  // the unread count: a plain number in dark amber, no blue pill
+  segCount: { fontSize: 16, fontWeight: '700', color: colors.warningFg, fontVariant: ['tabular-nums'] },
+  day: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8, fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   item: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: 1, borderBottomColor: colors.borderSubtle, backgroundColor: colors.bgCard },
-  itemUnread: { backgroundColor: colors.brandSoft },
   itemMain: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, paddingLeft: 16 },
-  dot: { position: 'absolute', left: 4, top: 30, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.infoBorder },
-  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  avatarPerson: { backgroundColor: colors.brand },
-  avatarText: { fontSize: 15, fontWeight: '800', color: colors.fgOnFill },
+  dot: { position: 'absolute', left: 4, top: 30, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.warningSolid },
+  // people and the system alike: a grey circle (no green, no amber)
+  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken },
+  avatarText: { fontSize: 15, fontWeight: '700', color: colors.fgDefault },
   itemText: { flex: 1, minWidth: 0, gap: 4 },
   line: { fontSize: 16, lineHeight: 21, color: colors.fgDefault },
   bold: { fontWeight: '700' },
@@ -253,15 +252,15 @@ const styles = StyleSheet.create({
   more: { paddingVertical: 16 },
   emptyWrap: { flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 32, paddingVertical: 48 },
-  emptyArt: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successBg },
-  emptyTitle: { fontSize: 19, fontWeight: '800', color: colors.fgDefault, textAlign: 'center' },
+  emptyArt: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken },
+  emptyTitle: { fontSize: 19, fontWeight: '700', color: colors.fgDefault, textAlign: 'center' },
   emptyText: { fontSize: 15, lineHeight: 21, color: colors.fgSecondary, textAlign: 'center' },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
   sheet: { gap: 8, paddingHorizontal: 16, paddingTop: 16, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: colors.bgCard },
   sheetTitle: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary, paddingBottom: 4 },
-  sheetBtn: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.brandPressed },
-  sheetBtnText: { fontSize: 17, fontWeight: '700', color: colors.brandPressed },
+  sheetBtn: { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl },
+  sheetBtnText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },
   sheetCancel: { borderColor: colors.borderControl },
   sheetCancelText: { color: colors.fgDefault },
 });
