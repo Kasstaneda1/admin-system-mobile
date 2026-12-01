@@ -102,3 +102,10 @@ test('checkUse: 1 … what is in the van; the words of the check', () => {
   assert.equal(checkTitle(2, 'Drain pump'), 'Use 2 × Drain pump?');
   assert.equal(checkText(4, 2), 'Your van goes from 4 to 2.');
 });
+
+test('inStockRows: the van\'s number comes from the inventory, not from the list (Тимлид, #126)', () => {
+  // the list said 4, the part's inventory (fresher, read on opening) says 2
+  const rows = inStockRows([{ warehouse_id: 3, warehouse_name: 'Van — Ivan', quantity: 2 }], 3, 4);
+  assert.deepEqual(rows.map((r) => [r.name, r.text, r.out]), [['Your van', '2', false]]);
+  assert.deepEqual(inStockRows([{ warehouse_id: 3, warehouse_name: 'Van', quantity: 0 }], 3, 4)[0].text, '0 · out');
+});
