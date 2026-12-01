@@ -234,8 +234,8 @@ export default function AckScreen({ route, navigation }) {
 
           {signed ? (
             <>
-              <View style={[styles.signedRow, waitingOnPhone && styles.signedWait]} accessible accessibilityLabel={`${signedLine(signed, today)}, by ${signed.signer_name || ''}`}>
-                <Icon name="checkc" size={24} color={waitingOnPhone ? colors.warningFg : colors.successFg} />
+              <View style={styles.signedRow} accessible accessibilityLabel={`${signedLine(signed, today)}, by ${signed.signer_name || ''}`}>
+                <Icon name="checkc" size={24} color={waitingOnPhone ? colors.warningFg : colors.fgSecondary} />
                 <View style={styles.flex}>
                   <Text style={[styles.signedTitle, waitingOnPhone && styles.waitTitle]}>{signedLine(signed, today)}</Text>
                   <Text style={styles.signedSub}>{waitingOnPhone ? 'Waiting for signal — it sends by itself' : signed.signer_name}</Text>
@@ -345,29 +345,28 @@ const styles = StyleSheet.create({
   gapTop: { marginTop: 16 },
   flex: { flex: 1 },
   words: { marginBottom: 12, fontSize: 17, lineHeight: 24, color: colors.fgDefault },
-  link: { fontWeight: '700', color: colors.brandPressed, textDecorationLine: 'underline' },
-  label: { marginBottom: 8, fontSize: 13, fontWeight: '800', letterSpacing: 1.1, color: colors.fgSecondary },
+  link: { fontWeight: '600', color: colors.brandPressed, textDecorationLine: 'underline' },
+  label: { marginBottom: 8, fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   pad: { height: 340, marginBottom: 14 },
   padSmall: { height: 240, marginBottom: 18 },
-  signedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 14, borderWidth: 1.5, borderColor: colors.successBorder, backgroundColor: colors.successBg },
-  signedWait: { borderColor: colors.warningBorder },
-  signedTitle: { fontSize: 17, fontWeight: '800', color: colors.successFg },
+  signedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  signedTitle: { fontSize: 17, fontWeight: '700', color: colors.fgDefault },
   waitTitle: { color: colors.warningFg },
   signedSub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   partsWords: { marginTop: 8, fontSize: 15, lineHeight: 21, color: colors.fgSecondary },
   copyButtons: { gap: 10 },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  choiceOn: { borderWidth: 2, paddingHorizontal: 13.5, paddingVertical: 9.5, borderColor: colors.brand, backgroundColor: colors.brandSoft },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.borderStrong, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.brand },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brand },
-  choiceText: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  choiceOn: { borderColor: colors.brandPressed },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.brandPressed },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brandPressed },
+  choiceText: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: colors.fgDefault },
   choiceSub: { marginTop: 2, fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
-  input: { minHeight: 50, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard, fontSize: 17, color: colors.fgDefault },
+  input: { minHeight: 50, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, fontSize: 17, color: colors.fgDefault },
   termsBody: { padding: 16, paddingBottom: 40 },
   docGap: { marginTop: 28 },
-  docTitle: { marginBottom: 2, fontSize: 18, fontWeight: '800', color: colors.fgDefault },
+  docTitle: { marginBottom: 2, fontSize: 18, fontWeight: '700', color: colors.fgDefault },
   section: { marginTop: 16 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.fgDefault },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
   sectionText: { marginTop: 4, fontSize: 15, lineHeight: 22, color: colors.fgDefault },
 });

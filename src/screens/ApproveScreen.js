@@ -219,7 +219,7 @@ export default function ApproveScreen({ route, navigation }) {
               <View style={styles.card} accessible accessibilityLabel={`${signedText(latest, today)}, ${usd(latest.amount_cents)} before tax, by ${latest.signer_name}`}>
                 <View style={styles.rowTop}>
                   <Text style={styles.big}>{usd(latest.amount_cents)}</Text>
-                  <View style={styles.tag}><Icon name="checkc" size={16} color={colors.successFg} /><Text style={styles.tagText}>{signedText(latest, today)}</Text></View>
+                  <View style={styles.tag}><Icon name="checkc" size={16} color={colors.fgSecondary} /><Text style={styles.tagText}>{signedText(latest, today)}</Text></View>
                 </View>
                 <Text style={styles.sub}>Before tax · {latest.signer_name}</Text>
               </View>
@@ -366,40 +366,40 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 16, paddingBottom: 12 },
   boxGap: { marginHorizontal: 16, marginBottom: 12 },
   flex: { flex: 1 },
-  label: { marginBottom: 8, fontSize: 13, fontWeight: '800', letterSpacing: 1.1, color: colors.fgSecondary },
+  label: { marginBottom: 8, fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   labelGap: { marginTop: 16 },
-  card: { padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  card: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   rowTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   rowFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
-  cardTitle: { flexShrink: 1, fontSize: 20, fontWeight: '800', color: colors.fgDefault },
-  big: { fontSize: 22, fontWeight: '800', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
+  cardTitle: { flexShrink: 1, fontSize: 18, fontWeight: '700', color: colors.fgDefault },
+  big: { fontSize: 20, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
   sub: { marginTop: 4, fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
   withTax: { fontSize: 14, color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 36 },
-  linkText: { fontSize: 15, fontWeight: '700', color: colors.brandPressed },
+  linkText: { fontSize: 15, fontWeight: '600', color: colors.brandPressed },
   termsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingVertical: 10 },
   termsTitle: { fontSize: 15, fontWeight: '700', color: colors.fgDefault },
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, backgroundColor: colors.successBg },
-  tagText: { fontSize: 13, fontWeight: '700', color: colors.successFg },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  tagText: { fontSize: 13, fontWeight: '600', color: colors.fgSecondary },
   note: { fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
   copyButtons: { gap: 10, marginTop: 12 },
   right: { marginBottom: 12, fontSize: 15, lineHeight: 21, color: colors.fgSecondary },
-  rightPrice: { fontWeight: '800', color: colors.fgDefault },
-  // the choices (design .iv-opt): a card, the chosen one brand-soft with a brand border
-  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 56, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
-  choiceOn: { borderWidth: 2, paddingHorizontal: 13.5, paddingVertical: 11.5, borderColor: colors.brand, backgroundColor: colors.brandSoft },
-  radio: { width: 22, height: 22, marginTop: 1, borderRadius: 11, borderWidth: 2, borderColor: colors.borderStrong, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.brand },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
-  choiceText: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.fgDefault },
+  rightPrice: { fontWeight: '700', color: colors.fgDefault },
+  // the choices (design .iv-opt): a card, the chosen one with a green frame (calm look: no fill)
+  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 56, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  choiceOn: { borderColor: colors.brandPressed },
+  radio: { width: 22, height: 22, marginTop: 1, borderRadius: 11, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.brandPressed },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brandPressed },
+  choiceText: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.fgDefault },
   choiceSub: { marginTop: 2, fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
   need: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   needText: { fontSize: 14, fontWeight: '600', color: colors.warningFg },
   field: { paddingHorizontal: 16, paddingBottom: 12 },
-  input: { minHeight: 50, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderControl, backgroundColor: colors.bgCard, fontSize: 17, color: colors.fgDefault },
+  input: { minHeight: 50, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, fontSize: 17, color: colors.fgDefault },
   rule: { paddingTop: 8, paddingHorizontal: 16, fontSize: 13, lineHeight: 18, color: colors.fgMutedField },
   byPhone: { marginTop: 10, textAlign: 'center', fontSize: 14, color: colors.fgSecondary },
-  cancelAgain: { marginTop: 8, textAlign: 'center', fontSize: 15, fontWeight: '700', color: colors.brandPressed, paddingVertical: 6 },
+  cancelAgain: { marginTop: 8, textAlign: 'center', fontSize: 15, fontWeight: '600', color: colors.brandPressed, paddingVertical: 6 },
   termsBody: { padding: 16, paddingBottom: 40 },
   termsText: { marginTop: 12, fontSize: 15, lineHeight: 22, color: colors.fgDefault },
 });

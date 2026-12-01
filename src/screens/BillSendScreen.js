@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
   stretch: { alignSelf: 'stretch' },
   body: { paddingBottom: 24 },
   head: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
-  pdfRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  pdfRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   pdfName: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
   pdfSub: { fontSize: 14, color: colors.fgSecondary },
-  link: { fontSize: 17, fontWeight: '700', color: colors.brandPressed, paddingHorizontal: 4, paddingVertical: 10 },
+  link: { fontSize: 17, fontWeight: '600', color: colors.brandPressed, paddingHorizontal: 4, paddingVertical: 10 },
 });
