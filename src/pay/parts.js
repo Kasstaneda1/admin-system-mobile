@@ -99,7 +99,14 @@ export function Choice({ on, title, sub, onPress, off = false }) {
   );
 }
 
-// PAY WITH: Cash Check Card / Zelle Venmo Other (only: the methods to show)
+// The mark of a picked tile: a 16 pt check in its top right corner (Дизайнер к #117: no fill,
+// the frame alone is not enough)
+export function PickedMark() {
+  return <Icon name="check" size={16} color={colors.brandPressed} style={styles.picked} />;
+}
+
+// PAY WITH: Cash Check Card / Zelle Venmo Other (only: the methods to show); grey icons, the
+// picked one — green frame, icon and word, a check in the corner
 export function MethodTiles({ value, onPick, only = null, off = false }) {
   const list = only ? METHODS.filter((m) => only.includes(m.method)) : METHODS;
   return (
@@ -109,7 +116,8 @@ export function MethodTiles({ value, onPick, only = null, off = false }) {
         return (
           <TouchableOpacity key={m.method} style={[styles.tile, on && styles.tileOn]} onPress={() => onPick(m.method)} disabled={off}
             accessibilityRole="radio" accessibilityState={{ checked: on, disabled: off }} accessibilityLabel={m.word}>
-            <Icon name={m.icon} size={26} color={colors.brandPressed} />
+            {on ? <PickedMark /> : null}
+            <Icon name={m.icon} size={26} color={on ? colors.brandPressed : colors.fgSecondary} />
             <Text style={[styles.tileText, on && styles.tileTextOn]}>{m.word}</Text>
           </TouchableOpacity>
         );
@@ -238,7 +246,7 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
   optional: { fontWeight: '600', letterSpacing: 0, color: colors.fgSecondary },
-  need: { fontSize: 13, fontWeight: '600', color: colors.warningFg },
+  need: { fontSize: 13, fontWeight: '600', color: colors.fgSecondary },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
   pillOn: { borderColor: colors.brandPressed },
@@ -254,6 +262,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { width: '31.6%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 68, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
   tileOn: { borderColor: colors.brandPressed },
+  picked: { position: 'absolute', top: 6, right: 6 },
   tileText: { fontSize: 16, fontWeight: '600', color: colors.fgDefault },
   tileTextOn: { fontWeight: '700', color: colors.brandPressed },
   field: { gap: 8 },

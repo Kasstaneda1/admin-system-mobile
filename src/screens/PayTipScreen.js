@@ -15,7 +15,7 @@ import { colors } from '../constants/colors';
 import { firstName } from '../myDay/model';
 import { usd } from '../bill/model';
 import { chargeOf, commaHint, moneyCents, tipButtons, tipPresetsOf } from '../pay/model';
-import { Field } from '../pay/parts';
+import { Field, PickedMark } from '../pay/parts';
 import { Box, Foot, MainButton, TopBar, billStyles } from '../bill/parts';
 import { attemptOf, lockedTipOf } from '../pay/attempts';
 import { entryOf, entryTipLock } from '../pay/cardEntry';
@@ -65,6 +65,7 @@ export default function PayTipScreen({ route, navigation }) {
               return (
                 <TouchableOpacity key={b.key} style={[styles.big, on && styles.on, !!lock && !on && styles.off]} onPress={() => pick(b.key)} disabled={!!lock}
                   accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!lock }} accessibilityLabel={b.sub ? `${b.label}, ${b.sub}` : b.label}>
+                  {on ? <PickedMark /> : null}
                   <Text style={[styles.bigText, on && styles.onText]}>{b.label}</Text>
                   {b.sub ? <Text style={styles.bigSub}>{b.sub}</Text> : null}
                 </TouchableOpacity>
@@ -74,11 +75,13 @@ export default function PayTipScreen({ route, navigation }) {
           <View style={styles.row} accessibilityRole="radiogroup">
             <TouchableOpacity style={[styles.small, picked === 'none' && styles.on, !!lock && picked !== 'none' && styles.off]} onPress={() => pick('none')} disabled={!!lock}
               accessibilityRole="radio" accessibilityState={{ checked: picked === 'none', disabled: !!lock }} accessibilityLabel="No tip">
+              {picked === 'none' ? <PickedMark /> : null}
               <Text style={[styles.smallText, picked === 'none' && styles.onText]}>No tip</Text>
               <Text style={styles.bigSub}>$0.00</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.small, picked === 'custom' && styles.on, !!lock && picked !== 'custom' && styles.off]} onPress={() => pick('custom')} disabled={!!lock}
               accessibilityRole="radio" accessibilityState={{ checked: picked === 'custom', disabled: !!lock }} accessibilityLabel="Custom tip">
+              {picked === 'custom' ? <PickedMark /> : null}
               <Text style={[styles.smallText, picked === 'custom' && styles.onText]}>Custom</Text>
               <Text style={styles.bigSub}>Type the dollars</Text>
             </TouchableOpacity>
