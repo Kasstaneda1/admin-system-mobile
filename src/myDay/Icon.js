@@ -66,6 +66,7 @@ const ICONS = {
   warn: require('../../assets/icons/warn.png'),
   wifioff: require('../../assets/icons/wifioff.png'),
   wrench: require('../../assets/icons/wrench.png'),
+  x: require('../../assets/icons/x.png'),
   xcal: require('../../assets/icons/xcal.png'),
   zap: require('../../assets/icons/zap.png'),
 };

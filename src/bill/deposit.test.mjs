@@ -101,3 +101,24 @@ test('deposit_too_big says the limit for «now»: max_cents less what is paid', 
   const e = { response: { status: 400, data: { code: 'deposit_too_big', max_cents: 45074 } } };
   assert.equal(requestError(e, { paid: 20000 }).text, 'At most $250.74: what is left on the bill.');
 });
+
+test('a draft paid down to nothing with a deposit asked: nothing of the deposit, no «Left $0.00» (the Teamlead on #120)', () => {
+  // the request is there, the payments cover the whole draft: due 0, balance 0 — not «paid» with left 0
+  const b = draft({ deposit_requested_cents: 20000, deposit_due_cents: 0, paid_cents: 45074, balance_cents: 0,
+    payments: [{ ...cash, amount_cents: 45074 }] });
+  assert.equal(depositOf(b), null);
+  // one cent left: the paid rows, left 1 cent
+  const d = depositOf({ ...b, balance_cents: 1, paid_cents: 45073 });
+  assert.deepEqual([d.mode, d.paid, d.left], ['paid', 45073, 1]);
+});
+
+test('the sheet: a percent equal to the limit is on, one cent over it is off (the Teamlead on #120)', () => {
+  // a total where 50 % is the limit to the cent: $400.00 total, $200.00 paid
+  const at = sheetOf(draft({ total_cents: 40000, balance_cents: 20000, paid_cents: 20000, payments: [{ ...cash, amount_cents: 20000 }] }));
+  assert.equal(at.max, 20000);
+  const p50 = at.percents.find((p) => p.key === 'p50');
+  assert.equal(p50.cents, 20000);
+  assert.equal(p50.off, false, 'equal to the limit: on');
+  const over = sheetOf(draft({ total_cents: 40000, balance_cents: 19999, paid_cents: 20001, payments: [{ ...cash, amount_cents: 20001 }] }));
+  assert.equal(over.percents.find((p) => p.key === 'p50').off, true, 'a cent over the limit: off');
+});
