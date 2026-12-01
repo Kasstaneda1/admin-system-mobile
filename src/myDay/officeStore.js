@@ -1,11 +1,13 @@
 // «Call the office»: the last answer of GET /api/my/office kept on the phone under OFFICE_KEY
 // (office.js gives its shape), so the button dials offline too. My day asks the server once
 // per app start (primeOffice); a tap dials what is kept and asks again for the next time, or
-// asks first when nothing is kept yet or the office had no phone last time.
+// asks first when nothing is kept yet or the office had no phone last time. From a visit the
+// visit's company is called; elsewhere two or more offices give a choice (office.js officeCall).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Linking } from 'react-native';
 import { myDayAPI } from '../services/api';
 import { OFFICE_KEY } from './keys.js';
+import { choose } from './choose';
 import { officeCall, officeFrom, officeOf } from './office.js';
 
 let kept;                 // undefined: not read from the phone yet
@@ -47,15 +49,23 @@ export function primeOffice(userId) {
   refreshOffice(userId);
 }
 
-// The tap on «Call the office»
-export async function callOffice(userId) {
+async function dialOffice(url) {
+  try {
+    await Linking.openURL(url);
+  } catch {
+    Alert.alert('Calls are not available on this device');
+  }
+}
+
+// The tap on «Call the office»; visit: the visit it is on (its company_id), null elsewhere
+export async function callOffice(userId, visit = null) {
   if (busy) return;
   busy = true;
   try {
-    let todo = officeCall(officeOf(await readKept(), userId));
+    let todo = officeCall(officeOf(await readKept(), userId), visit);
     if (!todo || todo.missing) {
       const office = await refreshOffice(userId);
-      if (office) todo = officeCall(office);
+      if (office) todo = officeCall(office, visit);
     } else {
       refreshOffice(userId);
     }
@@ -63,12 +73,10 @@ export async function callOffice(userId) {
       Alert.alert('No connection', 'Could not get the office phone. Try again when you are online.');
     } else if (todo.missing) {
       Alert.alert('No office phone', 'Ask the office to add the phone.');
+    } else if (todo.choose) {
+      choose('Call the office', null, todo.choose.map((o) => ({ text: o.text, onPress: () => dialOffice(o.call) })));
     } else {
-      try {
-        await Linking.openURL(todo.call);
-      } catch {
-        Alert.alert('Calls are not available on this device');
-      }
+      await dialOffice(todo.call);
     }
   } finally {
     busy = false;

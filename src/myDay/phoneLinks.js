@@ -1,9 +1,10 @@
 // Directions and Call from a visit: the phone's own apps, no network of ours needed, so they
 // work offline too (design README: «без сети Call и Directions работают»).
-import { ActionSheetIOS, Alert, Linking, Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { addressLine, directionsLinks, telLink } from './model';
 import { MAPS_STOPS_MAX } from './route';
 import { callOffice } from './officeStore';
+import { choose } from './choose';
 
 async function open(url, failText) {
   try {
@@ -13,29 +14,17 @@ async function open(url, failText) {
   }
 }
 
-// A choice of a few options: the iOS action sheet, an alert with buttons on Android.
-// options: [{ text, onPress }]
-function choose(title, message, options) {
-  if (Platform.OS === 'ios') {
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title, message, options: [...options.map((o) => o.text), 'Cancel'], cancelButtonIndex: options.length },
-      (index) => { if (index < options.length) options[index].onPress(); },
-    );
-  } else {
-    Alert.alert(title, message, [...options, { text: 'Cancel', style: 'cancel' }]);
-  }
-}
-
 // Nothing to go by on the visit: the words say what is missing and the «Call the office» button
-// is the way out (userId: the technician signed in; without it no button, so the words say it)
-function askOffice(title, message, userId) {
+// is the way out (userId: the technician signed in; without it no button, so the words say it;
+// visit: its company is called, OFFICE-APP)
+function askOffice(title, message, userId, visit) {
   if (userId == null) {
     Alert.alert(title, `${message} Call the office.`);
     return;
   }
   Alert.alert(title, message, [
     { text: 'OK', style: 'cancel' },
-    { text: 'Call the office', onPress: () => callOffice(userId) },
+    { text: 'Call the office', onPress: () => callOffice(userId, visit) },
   ]);
 }
 
@@ -43,7 +32,7 @@ function askOffice(title, message, userId) {
 export function openDirections(visit, userId) {
   const links = directionsLinks(visit);
   if (!links) {
-    askOffice('No address', 'This visit has no address.', userId);
+    askOffice('No address', 'This visit has no address.', userId, visit);
     return;
   }
   choose('Open directions in', addressLine(visit), [
@@ -68,12 +57,12 @@ export function phonesOf(visit) {
 export function callCustomer(visit, userId) {
   if (visit && visit.contacts_hidden === true) {
     if (userId == null) Alert.alert('Customer contacts are hidden', 'Call the office.');
-    else callOffice(userId);
+    else callOffice(userId, visit);
     return;
   }
   const phones = phonesOf(visit);
   if (!phones.length) {
-    askOffice('No phone number', 'This visit has no phone number.', userId);
+    askOffice('No phone number', 'This visit has no phone number.', userId, visit);
     return;
   }
   const call = (number) => open(telLink(number), 'Calls are not available on this device');

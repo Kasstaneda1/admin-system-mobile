@@ -992,7 +992,7 @@ export default function VisitScreen({ route, navigation }) {
                 <Text style={[styles.bigText, { color: colors.fgOnFill }]}>Directions</Text>
               </TouchableOpacity>
               {hidden ? (
-                <TouchableOpacity style={[styles.bigBtn, styles.bigGhost]} onPress={() => callOffice(userId)} accessibilityRole="button" accessibilityLabel="Call the office">
+                <TouchableOpacity style={[styles.bigBtn, styles.bigGhost]} onPress={() => callOffice(userId, shown.visit)} accessibilityRole="button" accessibilityLabel="Call the office">
                   <Icon name="phone" size={22} color={colors.brandPressed} />
                   <Text style={[styles.bigText, { color: colors.brandPressed }]} numberOfLines={1} adjustsFontSizeToFit>Call the office</Text>
                 </TouchableOpacity>
@@ -1217,7 +1217,7 @@ export default function VisitScreen({ route, navigation }) {
             onChangeText={diag.setText} onSave={diag.save} onUseTheirs={diag.keepTheirs} onAddMine={diag.addMine} onSaveMine={diag.saveMine} onClose={diag.close} />
           <NoAccessSheet step={noAccessStep} words={noAccessWords(shown.visit, hidden)} bottom={insets.bottom}
             onClose={() => setNoAccessStep(null)}
-            onCall={() => { if (hidden) callOffice(userId); else callCustomer(shown.visit, userId); setNoAccessStep('close'); }}
+            onCall={() => { if (hidden) callOffice(userId, shown.visit); else callCustomer(shown.visit, userId); setNoAccessStep('close'); }}
             onNext={() => setNoAccessStep('close')}
             onConfirm={() => { setNoAccessStep(null); send({ action: 'no_access', requestId: newRequestId(Date.now() + skew.current) }); }} />
           <NoteSheet visible={noteOpen && extras} text={noteText} sending={!!(noteSend && noteSend.sending)} failure={noteSend ? noteSend.failed : null}
