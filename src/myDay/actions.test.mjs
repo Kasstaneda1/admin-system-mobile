@@ -300,3 +300,13 @@ test('Undo as a link by the tag (design app-dock): «Undo · 15 min», said in f
   assert.deepEqual(undoLinkOf({ action: 'undo_finish', text: 'Diagnostics done at 9:38', left: '1 min to undo' }), { text: 'Undo · 1 min', label: 'Undo Diagnostics done, 1 minute left' });
   assert.equal(undoLinkOf(null), null);
 });
+
+test('DP-APP1: a final bill with a deposit asked keeps Deposit taken — only when the server lists it (deposit a4)', () => {
+  const onsite = visit({ status: 'in_progress', visit_kind: 'diagnostics', actions: ['finish'], finish_outcomes: ['diagnostics_only', 'estimate_needed', 'done', 'deposit'] });
+  assert.deepEqual(finishChoices(onsite, { billFinal: true, depositBill: true }).map((c) => c.outcome), ['done', 'deposit', 'estimate_needed', 'diagnostics_only']);
+  // the server leaves it out (an issued bill, main ac2b1c3): not offered
+  const without = { ...onsite, finish_outcomes: ['diagnostics_only', 'estimate_needed', 'done'] };
+  assert.deepEqual(finishChoices(without, { billFinal: true, depositBill: true }).map((c) => c.outcome), ['done', 'estimate_needed', 'diagnostics_only']);
+  // no list kept on the phone: as before, no Deposit taken with a final bill
+  assert.equal(finishChoices({ ...onsite, finish_outcomes: [] }, { billFinal: true, depositBill: true }).some((c) => c.outcome === 'deposit'), false);
+});

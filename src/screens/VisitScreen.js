@@ -24,7 +24,11 @@
 // counts only when that moment is later than the one already seen).
 //
 // Fresh: on opening, on coming back to the screen or to the app, on pulling down, after each
-// press (§4). The office took the visit away (404): «This visit was changed by the office»,
+// press (§4), and every 20 s while open (DP-APP1: the office may ask a deposit meanwhile).
+// The deposit (DP-APP1, design-mockups/deposit a1–a5): with the company's deposits on the bill
+// shows its lines and Total, «+ Add deposit» / «Deposit due now $X» / «Deposit paid»; while it
+// waits the big orange button is «Take deposit $X» (Get paid with the sum filled in).
+// The office took the visit away (404): «This visit was changed by the office»,
 // back to the day.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -65,6 +69,8 @@ import { Box } from '../bill/parts';
 import { approveError, approveTile, approveTileAfterIssue, canApprove } from '../approve/model';
 import { payTile } from '../pay/model';
 import { VISIT_HINT, depositRow, noDepositYet } from '../deposit/model';
+import { PAID_HINT, POLL_MS, TAKE_HINT, depositOf, requestBody, requestError, sheetOf, takeLabel } from '../bill/deposit';
+import { DepositBill, DepositSheet } from '../bill/DepositParts';
 import { approvals } from '../approve/store';
 import { acks } from '../ack/store';
 import { diagnosisBlock, diagnosisOf, finishAsksDiagnosis, finishDiagnosisChanged, finishNeedsDiagnosis, finishWaitsForDiagnosis } from '../diagnosis/model';
@@ -251,8 +257,13 @@ export default function VisitScreen({ route, navigation }) {
     }
   }, [id, userId, fromList, leaveGone, loadPhotos, loadBill, loadApprove]);
 
-  // on opening and every time the screen comes back
-  useFocusEffect(useCallback(() => { setTick(Date.now()); load(); }, [load]));
+  // on opening and every time the screen comes back; every 20 s while it is on the screen
+  useFocusEffect(useCallback(() => {
+    setTick(Date.now());
+    load();
+    const timer = setInterval(() => { load(); }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [load]));
   // the bell: every item of this visit is read once it is open (the Architect's «NT» §7)
   useEffect(() => { readVisit(id); }, [id]);
 
@@ -328,13 +339,18 @@ export default function VisitScreen({ route, navigation }) {
   const three = shown ? threeOf({ visit: shown.visit, known, ack: ackKnown, money: payments, now,
     deposits: shown.visit.deposits && Number.isFinite(shown.visit.deposits.open_cents) ? shown.visit.deposits.open_cents : 0 }) : null;
   const threeNext = three && card && card.state === 'closed' && threeOffersNext(three) ? nextButtonOf(next) : null;
+  // The deposit asked on the bill (DP-APP1, bill/deposit.js): only with the three and the bill read
+  const dep = three && three.kind === 'three' && known && known.bill ? depositOf(known.bill, { money: payments }) : null;
+  const depBill = !!dep && dep.mode !== 'add';
   const billButton = closedBill && !steps && !three ? { label: 'Open the bill', onPress: openBill } : null;
   const billLink = closedBill && steps && !three && steps.main && steps.main.key !== 'bill' ? { label: 'Open the bill', onPress: openBill } : null;
   // «Pay» (src/pay): what the bill's money says under the button; the last known balance without
   // the connection (recording waits for it)
   const pay = shown && payments ? payTile(shown.visit, known, { offline: problem === 'offline' }) : null;
   // Deposit (DEP-APP, design deposits app-states): under Pay, only with the server's visit.deposits
-  const deposit = shown && payments ? depositRow(shown.visit, { offline: problem === 'offline' }) : null;
+  // with «Add deposit» on the bill (DP-APP1) the job's Deposit tile goes, unless the job has one already
+  const jobDeposits = !!(shown && shown.visit.deposits && Array.isArray(shown.visit.deposits.items) && shown.visit.deposits.items.length);
+  const deposit = shown && payments && !(dep && !jobDeposits) ? depositRow(shown.visit, { offline: problem === 'offline' }) : null;
   const openDeposit = useCallback(() => {
     if (shown && deposit && deposit.tap) navigation.navigate('Deposit', { id, visit: shown.visit, mode: deposit.tap, bill: known && known.bill ? known.bill : null });
   }, [shown, deposit, known, id, navigation]);
@@ -390,6 +406,32 @@ export default function VisitScreen({ route, navigation }) {
       if (!gone.current) setThreeBusy(null);
     }
   }, [shown, three, threeBusy, known, openBill, openThree, id, loadAck, loadBill, navigation]);
+  // ---------- the deposit's sheet (DP-APP1, a2) ----------
+  // Ask for $X / Remove the deposit: PUT …/bill/deposit, the answer is the bill
+  const [depOpen, setDepOpen] = useState(false);
+  const [depSending, setDepSending] = useState(false);
+  const [depFail, setDepFail] = useState(null);
+  const openDepositSheet = useCallback(() => { setDepFail(null); setDepOpen(true); }, []);
+  const askDeposit = useCallback(async (cents) => {
+    if (depSending || !known || !known.bill) return;
+    setDepSending(true);
+    setDepFail(null);
+    try {
+      const data = await billAPI.deposit(id, requestBody(cents, cents === null ? null : sheetOf(known.bill)));
+      if (gone.current) return;
+      if (data && data.bill) setKnown(knownOf(data.bill));
+      setDepOpen(false);
+    } catch (error) {
+      if (gone.current) return;
+      const failed = requestError(error, { company: known.bill.company && (known.bill.company.name || known.bill.company.legal_name) });
+      if (failed.kind === 'gone') { setDepOpen(false); await leaveGone(myDayMark()); return; }
+      if (failed.kind === 'failed') logError('Error asking for a deposit:', error);
+      setDepFail(failed.text);
+      if (failed.reload && shown) loadBill(shown.visit);
+    } finally {
+      if (!gone.current) setDepSending(false);
+    }
+  }, [depSending, known, id, leaveGone, shown, loadBill]);
   const notice = problem && shown ? (problem === 'offline' ? offlineText(shown.savedAt, now) : failedText(shown.savedAt, now)) : null;
   // history and notes come only with the card itself
   const waiting = problem ? 'Needs connection' : 'Loading…';
@@ -588,9 +630,11 @@ export default function VisitScreen({ route, navigation }) {
   const billFinal = !!known && known.status === 'issued';
   // «How did it end?»: the choices in the sheet's order, the server's first marked — or the one
   // marked before «Take a deposit», while it is still offered
-  const finishChoicesNow = shown ? finishChoices(shown.visit, { billFinal }) : [];
+  const finishChoicesNow = shown ? finishChoices(shown.visit, { billFinal, depositBill: depBill }) : [];
+  // the deposit paid (a4): Deposit taken marked, one tap closes it — when the server offers it
   const finishInitial = finishPick && finishChoicesNow.some((c) => c.outcome === finishPick) ? finishPick
-    : shown ? defaultOutcome(shown.visit, { billFinal }) : null;
+    : dep && dep.mode === 'paid' && finishChoicesNow.some((c) => c.outcome === 'deposit') ? 'deposit'
+      : shown ? defaultOutcome(shown.visit, { billFinal, depositBill: depBill }) : null;
   const bar = useMemo(() => (shown ? barOf(shown.visit, nowMs, { billFinal }) : null), [shown, nowMs, billFinal]);
   const undoShown = !!(bar && bar.undo);
   useEffect(() => {
@@ -857,9 +901,20 @@ export default function VisitScreen({ route, navigation }) {
   const notPaid = closedNow && payOfThree ? (payOfThree.state === 'todo' ? 'Not paid yet' : payOfThree.state === 'part' && payOfThree.line ? `Partly paid · ${payOfThree.line}` : null) : null;
   const billBlock = three && three.kind === 'three' ? (
     <View style={styles.block}>
-      <BillRow row={three.row} note={notPaid} onChange={openBill} onOpen={known && known.status === 'issued' ? openBill : null} />
+      {dep ? (
+        <DepositBill bill={known.bill} dep={dep} closed={closedNow} onChange={openBill} onOpen={openBill}
+          onDeposit={blocked ? null : openDepositSheet} />
+      ) : (
+        <BillRow row={three.row} note={notPaid} onChange={openBill} onOpen={known && known.status === 'issued' ? openBill : null} />
+      )}
     </View>
   ) : null;
+  // The big orange one while the deposit waits (a1): «Take deposit $X» in Finish's place — Get paid
+  // with the sum; paid (a4): Finish again, the words over it say what happens next
+  const finishFirst = !!(bar && bar.primary && bar.primary.action === 'finish' && card && card.state !== 'closed');
+  const depositMain = finishFirst && dep && dep.mode === 'due'
+    ? { label: takeLabel(dep), icon: 'cash', hint: TAKE_HINT, busy: threeBusy === 'pay', onPress: () => pressThree('pay') } : null;
+  const nowHint = finishFirst && dep && dep.mode === 'paid' ? PAID_HINT : depositMain ? depositMain.hint : shown ? nowWordsOf(shown.visit) : null;
   const diagUp = closedNow && diagBlock ? (
     <View style={styles.block}>
       <DiagnosisHead />
@@ -1131,7 +1186,7 @@ export default function VisitScreen({ route, navigation }) {
           onNote={extras ? () => setNoteOpen(true) : null}
           bill={billButton} billLink={billLink} steps={steps} onStep={stepPress}
           three={three} threeNext={threeNext} threeBusy={threeBusy} threeFailure={threeFail} onThree={pressThree}
-          onSkip={busy.current || pending ? null : openSkip} hint={nowWordsOf(shown.visit)} />
+          onSkip={busy.current || pending ? null : openSkip} hint={nowHint} takeMain={depositMain} />
       ) : null}
       {shown ? (
         <>
@@ -1141,7 +1196,7 @@ export default function VisitScreen({ route, navigation }) {
           ) : null}
           <FinishSheet visible={finishOpen} choices={finishChoicesNow} initial={finishInitial}
             subtitle={finishSubtitle(shown.visit, n)} bottom={insets.bottom}
-            noDeposit={(outcome) => noDepositYet(shown.visit, outcome, { offline: problem === 'offline' })}
+            noDeposit={(outcome) => (depBill ? null : noDepositYet(shown.visit, outcome, { offline: problem === 'offline' }))}
             onTakeDeposit={takeDepositFromFinish}
             onClose={() => setFinishOpen(false)}
             onFinish={finishVisit}
@@ -1151,6 +1206,8 @@ export default function VisitScreen({ route, navigation }) {
               text: finishText, failure: finishFailure, sending: diag.sheet.sending,
               onChangeText: (t) => { setFinishText(t); setFinishFailure(null); },
             } : null} />
+          <DepositSheet visible={depOpen && !!dep && !!known && !!known.bill} bill={known && known.bill} sending={depSending} failure={depFail}
+            bottom={insets.bottom} onAsk={askDeposit} onRemove={() => askDeposit(null)} onClose={() => setDepOpen(false)} />
           <SkipSheet stepKey={skipKey} sending={skipSending} failure={skipFailure} bottom={insets.bottom}
             onSkip={doSkip} onClose={() => setSkipKey(null)} />
           <DiagnosisSheet {...diag.sheet} visible={diag.sheet.visible && !!diagBlock} bottom={insets.bottom}

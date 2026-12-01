@@ -17,7 +17,10 @@
 //   - after a record: the green line, «Collect $X now» for a second method, or Later;
 //   - one's own record in its first 15 minutes: Void with a reason (the row stays crossed out);
 //   - paid in full: the payments, «Add a cash tip», Done;
-//   - no connection: the last known numbers, nothing is recorded (the server counts the balance).
+//   - no connection: the last known numbers, nothing is recorded (the server counts the balance);
+//   - a deposit asked on the bill (DP-APP1, design-mockups/deposit a3): the amount is the deposit,
+//     «$200.00 · Deposit», «After this, $250.74 is left on the bill.»; Change takes another amount
+//     as before; taken — «Done · back to the visit», the rest is for the install.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -43,6 +46,7 @@ import { MethodFields, useMethodForm } from '../pay/MethodForm';
 import { Chip, Field, History, Numbers, Pills, Section, payStyles } from '../pay/parts';
 import { depositPayRows, historyLabel } from '../deposit/model';
 import { Box, Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
+import { DEPOSIT_NOTE, afterLine, payDeposit } from '../bill/deposit';
 
 
 export default function PayScreen({ route, navigation }) {
@@ -109,7 +113,10 @@ export default function PayScreen({ route, navigation }) {
   }, [recordKey]);
 
   const due = bill ? dueOf(bill) : 0;
-  const amount = amountOf({ full: pick === 'full', typed, note }, due);
+  // the deposit asked on the bill: the amount at first (a3), until Change
+  const depositCents = bill && !changing && pick === 'full' ? payDeposit(bill, due) : null;
+  const amount = depositCents ? { cents: depositCents, part: depositCents < due, left: due - depositCents, error: null }
+    : amountOf({ full: pick === 'full', typed, note }, due);
   const choosePart = (key) => {
     setPick(key);
     if (key === 'part' && !typed) setTyped('');
@@ -132,7 +139,7 @@ export default function PayScreen({ route, navigation }) {
   // without «Bill before payment» asks none
   const sentLater = bill ? laterOf(bill, later) : null;
   const form = useMethodForm({
-    id, visit, bill, amount, partNote: note, later: sentLater, navigation,
+    id, visit, bill, amount, partNote: depositCents ? DEPOSIT_NOTE : note, later: sentLater, navigation,
     // the record went: the green line and «Collect $X now» or Later; the bill is read again
     onRecorded: (r) => { navigation.setParams({ recorded: r }); load(); },
   });
@@ -241,6 +248,10 @@ export default function PayScreen({ route, navigation }) {
   const shownPart = form.locked ? form.part : amount.part;
   const open = changing && !form.locked;
   const paid = stage === 'paid' ? paidAt(bill) : null;
+  // the words under the amount: «Deposit» while it is the deposit (a3), else as before
+  const subOf = () => (depositCents && !form.locked ? 'Deposit' : collectSub(shownPart, shownCents, due, balanceWord(bill)));
+  // the deposit just taken (a4): the rest waits for the install — Done first, «Collect the rest» quiet
+  const depositTaken = choice && Number.isFinite(bill.deposit_requested_cents) && bill.deposit_due_cents === 0;
 
   return (
     <SafeAreaView edges={['top']} style={billStyles.screen}>
@@ -322,9 +333,9 @@ export default function PayScreen({ route, navigation }) {
                     </>
                   ) : (
                     <View style={styles.collect}>
-                      <View style={styles.flex} accessible accessibilityLabel={`Collect now ${usd(shownCents)}, ${collectSub(shownPart, shownCents, due, balanceWord(bill))}`}>
+                      <View style={styles.flex} accessible accessibilityLabel={`Collect now ${usd(shownCents)}, ${subOf()}`}>
                         <Text style={styles.collectBig} numberOfLines={1} adjustsFontSizeToFit>{usd(shownCents)}</Text>
-                        <Text style={styles.collectSub}>{collectSub(shownPart, shownCents, due, balanceWord(bill))}</Text>
+                        <Text style={styles.collectSub}>{subOf()}</Text>
                       </View>
                       {form.locked ? null : (
                         <TouchableOpacity style={styles.change} onPress={change} disabled={form.sending} accessibilityRole="button" accessibilityLabel="Change the amount">
@@ -333,9 +344,10 @@ export default function PayScreen({ route, navigation }) {
                       )}
                     </View>
                   )}
+                  {depositCents && !open && amount.left > 0 ? <Text style={payStyles.text}>{afterLine(amount.left)}</Text> : null}
                 </Section>
               </View>
-              {(open && pick === 'part' && amount.part) || (form.locked && shownPart) ? (
+              {(open && pick === 'part' && amount.part) || (form.locked && shownPart && !String(form.shown.note || '').startsWith(DEPOSIT_NOTE)) ? (
                 <Section label="Why only part?" need>
                   {form.locked ? <Text style={payStyles.text}>{form.shown.note}</Text> : (
                     <>
@@ -362,7 +374,8 @@ export default function PayScreen({ route, navigation }) {
         </ScrollView>
 
         <Foot bottom={insets.bottom} failure={askAmount ? form.failure : stage === 'show' ? copyFail : null}
-          note={offline ? `The visit keeps «${usd(due)} due» until it is recorded.` : choice ? `Later: the visit shows «${usd(due)} left» and the office follows up.`
+          note={offline ? `The visit keeps «${usd(due)} due» until it is recorded.` : depositTaken ? `The rest, ${usd(due)}, is paid when the job is done.`
+            : choice ? `Later: the visit shows «${usd(due)} left» and the office follows up.`
               : askAmount && !form.locked && amount.error && pick === 'part' ? amount.error
                 : askAmount ? (form.shown.tile === 'card' ? 'Hand the phone to the customer for the tip.' : form.holder) : null}>
           {offline ? (
@@ -376,6 +389,11 @@ export default function PayScreen({ route, navigation }) {
               <TouchableOpacity style={styles.later} onPress={takeLater} disabled={copyBusy} accessibilityRole="button">
                 <Text style={styles.laterText}>Take payment now, send the copy later</Text>
               </TouchableOpacity>
+            </>
+          ) : depositTaken ? (
+            <>
+              <MainButton text="Done · back to the visit" onPress={() => navigation.goBack()} />
+              <PlainButton text={`Collect the rest now · ${usd(due)}`} onPress={() => { toCollect.current = true; setCollectingFor(recordKey); }} />
             </>
           ) : choice ? (
             <>

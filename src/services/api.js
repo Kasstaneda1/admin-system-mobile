@@ -227,6 +227,10 @@ export const billAPI = {
   changeLine: async (id, lineId, body) => (await api.patch(`${billPath(id)}/lines/${encodeURIComponent(lineId)}`, body, { timeout: 15000 })).data,
   removeLine: async (id, lineId) => (await api.delete(`${billPath(id)}/lines/${encodeURIComponent(lineId)}`, { timeout: 15000 })).data,
   issue: async (id, expectedTotal) => (await api.post(`${billPath(id)}/issue`, { expected_total_cents: expectedTotal }, { timeout: 30000 })).data,
+  // DP-BE1 «Add deposit» (be#311): { amount_cents | null } — the part the customer pays now, a
+  // request on the bill (the main technician with takes_payments); 200 { bill, changed };
+  // 409 deposits_off / bill_void; 400 deposit_too_big { max_cents }
+  deposit: async (id, body) => (await api.put(`${billPath(id)}/deposit`, body, { timeout: 15000 })).data,
   priceBook: async (id) => (await api.get(`/api/my/visits/${encodeURIComponent(id)}/price-items`, { timeout: 15000 })).data,
   // { via: 'handed' | 'shared', to?, consent? (shared: true) }: the issued bill reached the
   // customer; once per bill (409 again). The PDF itself: src/bill/pdf.js

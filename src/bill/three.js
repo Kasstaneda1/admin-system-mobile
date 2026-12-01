@@ -129,10 +129,17 @@ function signButton(ack, issued, now) {
   return { state: 'todo', title: 'Get signature', line: null };
 }
 
+// DP-APP1 (design-mockups/deposit a1, a4): a deposit asked on the bill — «$200.00 now» under Get
+// paid while it waits; paid — Get paid is done for this visit («✓ Paid $200.00»), the rest is
+// taken at the install
+const depositDue = (bill) => (bill && Number.isFinite(bill.deposit_due_cents) ? bill.deposit_due_cents : null);
+const depositAsked = (bill) => !!bill && Number.isFinite(bill.deposit_requested_cents);
+
 function payButton(bill, issued, empty) {
   if (empty) return { state: 'wait', title: 'Get paid', line: 'Add the work first' };
   if (!bill) return { state: 'todo', title: 'Get paid', line: null };
-  if (!issued) return { state: 'todo', title: 'Get paid', line: Number.isFinite(bill.total_cents) ? usd(bill.total_cents) : null };
+  const now = depositDue(bill) > 0 ? `${usd(depositDue(bill))} now` : null;
+  if (!issued) return { state: 'todo', title: 'Get paid', line: now || (Number.isFinite(bill.total_cents) ? usd(bill.total_cents) : null) };
   if (PAID.includes(bill.payment_status)) {
     const paid = (Array.isArray(bill.payments) ? bill.payments : []).filter((p) => p && p.kind === 'payment' && !p.voided_at);
     const last = paid[paid.length - 1];
@@ -146,9 +153,12 @@ function payButton(bill, issued, empty) {
   if (bill.payment_status === 'partly_paid') {
     const paidSum = (Array.isArray(bill.payments) ? bill.payments : []).filter((p) => p && p.kind === 'payment' && !p.voided_at)
       .reduce((s, p) => s + (Number(p.amount_cents) || 0), 0);
-    return { state: 'part', title: `Paid ${usd(paidSum)}`, line: `${usd(dueOf(bill))} left` };
+    if (depositAsked(bill) && depositDue(bill) === 0) {
+      return { state: 'done', title: `Paid ${usd(paidSum)}`, line: `deposit · ${usd(dueOf(bill))} left at the install`, deposit: true, amount: usd(paidSum) };
+    }
+    return { state: 'part', title: `Paid ${usd(paidSum)}`, line: now || `${usd(dueOf(bill))} left` };
   }
-  return { state: 'todo', title: 'Get paid', line: usd(dueOf(bill)) };
+  return { state: 'todo', title: 'Get paid', line: now || usd(dueOf(bill)) };
 }
 
 function sendButton(issued, giveRequired, now) {
@@ -163,7 +173,7 @@ function sendButton(issued, giveRequired, now) {
 
 const LABELS = {
   sign: (b) => (b.state === 'done' ? `${b.title}${b.line ? ` by ${b.line}` : ''}. Done. Opens the signature` : 'Get signature'),
-  pay: (b) => (b.state === 'done' ? `${b.title}${b.line ? ` at ${b.line}` : ''}. Done` : `${b.title}${b.line ? `, ${b.line}` : ''}`),
+  pay: (b) => (b.state === 'done' ? `${b.title}${b.line ? `${b.deposit ? ',' : ' at'} ${b.line}` : ''}. Done` : `${b.title}${b.line ? `, ${b.line}` : ''}`),
   send: (b) => (b.state === 'done' ? `${b.title}${b.line ? `, ${b.line}` : ''}. Done` : 'Send the bill, by email, share or print'),
 };
 
@@ -258,6 +268,7 @@ export function tileOf(b, busy = false) {
   if (b.state === 'skipped') return { word: skipped, line: 'skipped' };
   if (b.state === 'done') {
     if (b.key === 'pay' && b.title === 'Nothing to pay') return { word: 'No charge', line: null };
+    if (b.key === 'pay' && b.deposit) return { word: done, line: b.amount };
     if (b.warn) return { word: done, line: 'waiting' };
     return { word: done, line: b.at || null };
   }

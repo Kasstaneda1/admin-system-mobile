@@ -259,3 +259,22 @@ test('a tile: nothing to pay is «No charge», not «Paid» (the Teamlead on #10
   const free = threeOf(ctx({ visit: closed(), known: knownOf(issued({ payment_status: 'no_charge', total_cents: 0, balance_cents: 0 })) }));
   assert.deepEqual(tileOf(free.buttons.find((b) => b.key === 'pay')), { word: 'No charge', line: null });
 });
+
+test('DP-APP1: a deposit asked — «$200.00 now» under Get paid; paid — Get paid done with the amount (deposit a1, a4)', async () => {
+  const { tileOf } = await import('./three.js');
+  const asked = threeOf(ctx({ known: knownOf(draft({ total_cents: 45074, deposit_requested_cents: 20000, deposit_due_cents: 20000 })) }));
+  assert.equal(asked.buttons[1].line, '$200.00 now');
+  assert.deepEqual(tileOf(asked.buttons[1]), { word: 'Get paid', line: '$200.00 now' });
+  const paid = issued({ total_cents: 45074, balance_cents: 25074, payment_status: 'partly_paid', deposit_requested_cents: 20000, deposit_due_cents: 0,
+    payments: [{ kind: 'payment', amount_cents: 20000, method: 'cash', received_at: '2026-11-24T18:52:00.000Z', voided_at: null }] });
+  const t = threeOf(ctx({ known: knownOf(paid) }));
+  assert.equal(t.buttons[1].state, 'done');
+  assert.deepEqual(tileOf(t.buttons[1]), { word: 'Paid', line: '$200.00' });
+  assert.equal(t.buttons[1].label, 'Paid $200.00, deposit · $250.74 left at the install. Done');
+  // part of the deposit paid: still to take, the rest of it «now»
+  const part = threeOf(ctx({ known: knownOf({ ...paid, deposit_due_cents: 5000, deposit_requested_cents: 25000 }) }));
+  assert.deepEqual([part.buttons[1].state, part.buttons[1].line], ['part', '$50.00 now']);
+  // a part payment with no deposit asked: as before
+  const plain = threeOf(ctx({ known: knownOf({ ...paid, deposit_requested_cents: null, deposit_due_cents: null }) }));
+  assert.deepEqual([plain.buttons[1].state, plain.buttons[1].line], ['part', '$250.74 left']);
+});
