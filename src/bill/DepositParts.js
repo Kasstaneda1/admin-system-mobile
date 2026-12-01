@@ -69,8 +69,9 @@ export function DepositBill({ bill, dep, closed = false, onChange = null, onDepo
   );
 }
 
-// The deposit's rows under Total (a1 due, a2 add, a4 paid, a5 «What happens next»), also on the
-// bill's own screen under its totals
+// The deposit's rows under Total (a1 due, a2 add, a4 paid, a5 «What happens next»; DP-APP2 carried:
+// the installation's sold bill — paid, left to pay, sold when), also on the bill's own screen under
+// its totals
 // onBill: on the bill's own screen — its totals say «Balance due», so no «Left» row there
 export function DepositRows({ dep, closed = false, onDeposit = null, onBill = false }) {
   if (!dep) return null;
@@ -108,6 +109,26 @@ export function DepositRows({ dep, closed = false, onDeposit = null, onBill = fa
             </View>
           </View>
           {dep.rest > 0 ? <Text style={s.restLine}>{`The rest, ${usd(dep.rest)}, is paid when the job is done.`}</Text> : null}
+        </>
+      ) : null}
+      {dep.mode === 'carried' ? (
+        <>
+          {dep.paid > 0 ? (
+            <View style={s.row} accessible accessibilityLabel={`${dep.paidLine}, ${usd(dep.paid)}`}>
+              <View style={s.paidLeft}>
+                <Icon name="checkc" size={18} color={colors.fgSecondary} />
+                <Text style={s.name}>{dep.paidLine}</Text>
+              </View>
+              <Text style={s.amount}>{usd(dep.paid)}</Text>
+            </View>
+          ) : null}
+          {dep.left > 0 && !onBill ? (
+            <View style={s.row} accessible accessibilityLabel={`Left to pay ${usd(dep.left)}`}>
+              <Text style={s.due}>Left to pay</Text>
+              <Text style={s.dueAmount}>{usd(dep.left)}</Text>
+            </View>
+          ) : null}
+          <Text style={s.restLine}>{dep.soldLine}</Text>
         </>
       ) : null}
       {dep.mode === 'paid' ? (

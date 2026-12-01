@@ -14,6 +14,7 @@
 // «Due now», so the body is what is typed plus what is paid already.
 import { balanceOf, usd } from './model.js';
 import { clockAmPm, momentWall } from '../myDay/model.js';
+import { monthDay } from '../myDay/visit.js';
 import { methodWord } from '../pay/model.js';
 import { moneyError, parseMoney } from '../utils/money.js';
 
@@ -70,6 +71,34 @@ export function paidLineOf(bill) {
   const at = momentWall(last.received_at);
   const how = last.method === 'other' ? (last.method_note || 'other') : methodWord(last.method, last.method_note);
   return [`Deposit paid · ${how}`, at ? clockAmPm(at.minutes) : null].filter(Boolean).join(' ');
+}
+
+// ---------- the installation carrying the sold bill (DP-APP2) ----------
+// An installation of a job sold on site with a deposit (be#313, jobBill.js) has no bill of its own:
+// it shows the sold bill (bill.visit_id is the sale's visit) with what came in and what is left —
+// the rest is taken now, by this visit's technician (the contract, А п. 2). Not a deposit any more:
+// { mode: 'carried', paid, paidLine, left, soldLine } or null (the visit's own bill, a draft, prices
+// hidden). The Designer's a4/a5 rows: «✓ Paid · cash Nov 26 $150.00», «Left to pay $45.98» in dark
+// amber (money to take now), a grey line «Sold on Nov 26. Take the rest when the job is done.»
+export function carriedOf(bill, visitId) {
+  if (!bill || visitId === null || visitId === undefined || ownBill(bill, visitId)) return null;
+  if (bill.status !== 'issued' || bill.prices_visible === false) return null;
+  const paid = paidOf(bill);
+  const left = Math.max(0, balanceOf(bill));
+  const at = bill.issued_at ? momentWall(bill.issued_at) : null;
+  const sold = at ? `Sold on ${monthDay(at.date)}` : 'Sold earlier';
+  const soldLine = left === 0 ? `${sold}, paid in full.`
+    : paid > 0 ? `${sold}. Take the rest when the job is done.` : `${sold}. Take the payment when the job is done.`;
+  return { mode: 'carried', paid, paidLine: paid > 0 ? carriedPaidLine(bill) : null, left, soldLine };
+}
+// 'Paid · cash Nov 26' — one live payment: its method and day; more: 'Paid · 2 payments'
+export function carriedPaidLine(bill) {
+  const live = livePayments(bill);
+  if (live.length !== 1) return live.length > 1 ? `Paid · ${live.length} payments` : 'Paid';
+  const p = live[0];
+  const how = p.method === 'other' ? (p.method_note || 'other') : methodWord(p.method, p.method_note);
+  const at = p.received_at ? momentWall(p.received_at) : null;
+  return [`Paid · ${how}`, at ? monthDay(at.date) : null].filter(Boolean).join(' ');
 }
 
 // ---------- the Deposit sheet (a2) ----------
