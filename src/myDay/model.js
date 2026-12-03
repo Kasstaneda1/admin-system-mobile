@@ -103,9 +103,13 @@ export function windowAmPm(start, end) {
 // ('10 PM–12 AM') in two, the break after the dash — else it wrapped into three ('10 / PM–12 /
 // AM', the owner 2026-11-24). [line] or [line1, line2]
 export function windowLines(text) {
-  const m = typeof text === 'string' && (text.match(/[AP]M/g) || []).length > 1 ? text.match(/^(.+?–)(.+)$/) : null;
+  const long = typeof text === 'string' && ((text.match(/[AP]M/g) || []).length > 1 || text.length > 8);
+  const m = long ? text.match(/^(.+?–)(.+)$/) : null;
   return m ? [m[1], m[2]] : [text || ''];
 }
+// The size of such a line in the 74 pt column of the day's row. Not adjustsFontSizeToFit: on iOS it
+// drew «12–2 PM» tiny, under its own minimumFontScale (as the amounts of Payments, b7ca003)
+export const windowSize = (line) => (line.length > 8 ? 13 : line.length > 7 ? 14 : 15);
 // '1h', '45m', '1h 15m'
 export function durationText(minutes) {
   if (minutes >= 60) return `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}`;
