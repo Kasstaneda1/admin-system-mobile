@@ -35,7 +35,7 @@ export function DepositBill({ bill, dep, closed = false, onChange = null, onDepo
           <TouchableOpacity style={s.headLink} onPress={onChange} accessibilityRole="button" accessibilityLabel="Change the bill lines">
             <Text style={s.linkText}>Change</Text>
           </TouchableOpacity>
-        ) : null}
+        ) : !draft && onOpen ? <Icon name="chev" size={20} color={colors.fgSecondary} /> : null}
       </TouchableOpacity>
       <View style={s.rule} />
       {short ? null : (

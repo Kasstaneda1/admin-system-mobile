@@ -7,7 +7,8 @@ import Icon from '../myDay/Icon';
 import { BUSY_WORDS, tileOf } from './three';
 
 // The bill's row in the visit's body, calm (design-mockups/app-calm p2, p3): no frame, no icon —
-// «BILL» in small caps, then «$103.43  Diagnostics $95.00 + tax» and the Change link on the right;
+// «BILL» in small caps, then «$103.43  Diagnostics $95.00 + tax» and the Change link on the right
+// (nothing to change — a chevron: the row opens the bill, as the Approve and Deposit cards);
 // note — a line under it in dark amber ('Not paid yet' after Finish), or null
 export function BillRow({ row, note = null, onChange, onOpen }) {
   if (!row) return null;
@@ -24,7 +25,7 @@ export function BillRow({ row, note = null, onChange, onOpen }) {
           <TouchableOpacity style={s.change} onPress={onChange} accessibilityRole="button" accessibilityLabel="Change the bill lines">
             <Text style={s.changeText}>Change</Text>
           </TouchableOpacity>
-        ) : null}
+        ) : onOpen ? <Icon name="chev" size={20} color={colors.fgSecondary} /> : null}
       </View>
       {note ? <Text style={s.rowNote}>{note}</Text> : null}
     </TouchableOpacity>
