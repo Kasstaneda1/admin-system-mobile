@@ -665,6 +665,18 @@ test('a visit closed with a deposit: what is paid and what is left, not a debt (
   assert.deepEqual(closed(money, 'installation'), [{ text: 'Installed' }, { text: '$400.00 due', due: true }]);
 });
 
+test('a visit without work has no money in its line, the sold bill of its job neither (schedule check № 3)', () => {
+  const line = (outcome, bill_money) => metaOf({ state: 'closed', visit: { outcome, status: 'completed', visit_kind: 'installation', bill_money } }, null);
+  const sold = { total_cents: 60000, balance_cents: 40000, payment_status: 'partly_paid', deposit_due_cents: 0 };
+  const paid = { total_cents: 60000, balance_cents: 0, payment_status: 'paid', deposit_due_cents: null };
+  for (const money of [sold, paid, null]) {
+    assert.deepEqual(line('no_access', money), [{ text: 'No access' }]);
+    assert.deepEqual(line('client_rescheduled', money), [{ text: 'Moved' }]);
+  }
+  // the work was done and the rest not taken: a debt
+  assert.deepEqual(line('installation', sold), [{ text: 'Installed' }, { text: '$400.00 due', due: true }]);
+});
+
 test('the calm row: money, fee, what — what the server may leave out', () => {
   assert.equal(moneyOf({ bill_money: null }), null);
   assert.equal(moneyOf({}), null);
