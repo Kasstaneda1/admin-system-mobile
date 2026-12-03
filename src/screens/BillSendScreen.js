@@ -20,6 +20,7 @@ import Icon from '../myDay/Icon';
 import { nowWall, clock, momentWall } from '../myDay/model';
 import { billError, deliveryOf, giveRequired, pdfName, pdfReadyText } from '../bill/model';
 import { buttonOf, copyRequired } from '../bill/copy';
+import { signsLater } from '../bill/deposit';
 import { CopyChoice, useCopy } from '../bill/CopyParts';
 import { downloadBillPdf } from '../bill/pdf';
 import { signedLine } from '../ack/model';
@@ -93,6 +94,8 @@ export default function BillSendScreen({ route, navigation }) {
   const [giveFailed, setGiveFailed] = useState(null);
   const give = async () => {
     if (giving || !bill) return;
+    // the printed copy was handed already: nothing to send again, the button closes the screen (QA Q6)
+    if (bill.delivered_at && copy.way === 'handed') { navigation.goBack(); return; }
     setGiving(true);
     setGiveFailed(null);
     const r = await copy.give();
@@ -107,6 +110,8 @@ export default function BillSendScreen({ route, navigation }) {
   const delivered = bill ? deliveryOf(bill, now) : null;
   // Give the bill not Required: the customer may sign before the bill is given
   const signsFirst = !!bill && bill.status === 'issued' && !giveRequired(visit, bill);
+  // a visit with a deposit: the customer signs at the installation
+  const later = signsLater(bill, visit);
   const issuedAt = bill ? momentWall(bill.issued_at) : null;
 
   if (!bill) {
@@ -158,8 +163,8 @@ export default function BillSendScreen({ route, navigation }) {
           <MainButton text={giving && copy.way !== 'show' ? 'Sending…' : buttonOf('send', copy.way).text} icon={buttonOf('send', copy.way).icon} waiting={giving} onPress={give} />
         )}
         {(delivered || signsFirst) && !ack && onPhone ? <PlainButton text="Signed · saved on this phone" icon="checkc" onPress={() => navigation.navigate('Ack', { id, visit, back: 'Send' })} /> : null}
-        {delivered && !ack && !onPhone ? <MainButton text="Customer signs for the bill" icon="check" onPress={() => navigation.navigate('Ack', { id, visit, back: 'Send' })} /> : null}
-        {!delivered && signsFirst && !ack && !onPhone ? <PlainButton text="Customer signs for the bill" icon="check" onPress={() => navigation.navigate('Ack', { id, visit, back: 'Send' })} /> : null}
+        {delivered && !ack && !onPhone && !later ? <MainButton text="Customer signs for the bill" icon="check" onPress={() => navigation.navigate('Ack', { id, visit, back: 'Send' })} /> : null}
+        {!delivered && signsFirst && !ack && !onPhone && !later ? <PlainButton text="Customer signs for the bill" icon="check" onPress={() => navigation.navigate('Ack', { id, visit, back: 'Send' })} /> : null}
         {(delivered || signsFirst) && ack ? <PlainButton text={signedLine(ack, now.date)} icon="checkc" onPress={() => navigation.navigate('Ack', { id, visit, back: 'Send' })} /> : null}
       </Foot>
 

@@ -22,6 +22,7 @@ import { useAuth } from '../session/AuthContext';
 import { logError } from '../utils/logError';
 import { newRequestId } from '../myDay/actions';
 import { usd } from '../bill/model';
+import { signsLater } from '../bill/deposit';
 import { chargeOf } from '../pay/model';
 import {
   ackHint, cardChangeable, cardError, cardReopen, cardLine, cardTipChoices, cardTips, confirmStep, consentText, dropEntry, entryLocked, entryOf, makeConfirmHandler, paidLine,
@@ -230,7 +231,8 @@ export default function PayCardEntryScreen({ route, navigation }) {
 
   const ready = !!card && (drawn || !!attempt.signatureFileId) && !!signer.trim();
   const sdkMissing = !stripeSdk();
-  const hint = phase === 'form' ? ackHint(ack) : null;
+  // a visit with a deposit: the customer signs at the installation
+  const hint = phase === 'form' && !signsLater(firstBill, visit) ? ackHint(ack) : null;
 
   return (
     <SafeAreaView edges={['top']} style={billStyles.screen}>

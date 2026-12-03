@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carriedOf, carriedPaidLine, depositOf, dueTyped, ownFinal, paidLineOf, payDeposit, requestBody, requestError, restLine, sheetOf, takeLabel } from './deposit.js';
+import { carriedOf, carriedPaidLine, depositOf, dueTyped, ownFinal, paidLineOf, payDeposit, requestBody, requestError, restLine, sheetOf, signsLater, takeLabel } from './deposit.js';
 import { barOf } from '../myDay/actions.js';
 
 // The README's example: $450.74, a deposit of $200.00 cash at 1:52 PM, $250.74 left
@@ -215,4 +215,18 @@ test('ownFinal: only the visit\'s own final bill takes «No access» away (sched
   const visit = { id: 24, job_id: 8, role: 'main', status: 'scheduled', visit_kind: 'installation', actions: ['omw', 'finish', 'no_access'], finish_outcomes: ['installation'] };
   assert.equal(barOf(visit, now, { billFinal: ownFinal(issued(13), 24) }).noAccess, true);
   assert.equal(barOf(visit, now, { billFinal: ownFinal(issued(24), 24) }).noAccess, false);
+});
+
+test('signsLater: with a deposit the customer signs at the installation (QA Q4)', () => {
+  const asked = { visit_id: 13, deposit_requested_cents: 20000 };
+  const open = { id: 13, status: 'in_progress', visit_kind: 'diagnostics' };
+  assert.equal(signsLater(asked, open), true);
+  assert.equal(signsLater({ ...asked, deposit_requested_cents: null }, open), false);
+  assert.equal(signsLater(null, open), false);
+  // the installation that carries the sold bill: the signature is taken there
+  assert.equal(signsLater(asked, { id: 24, status: 'in_progress', visit_kind: 'installation' }), false);
+  // closed: by its result — the deposit was asked but the work got done at once
+  assert.equal(signsLater(asked, { ...open, status: 'completed', outcome: 'deposit' }), true);
+  assert.equal(signsLater(asked, { ...open, status: 'completed', outcome: 'done' }), false);
+  assert.equal(signsLater(asked, null), false);
 });
