@@ -9,6 +9,7 @@ const closed = (o = {}) => visit({ status: 'completed', outcome: 'diagnostics_on
 const draft = (o = {}) => ({ status: 'draft', total_cents: 13609, tax_cents: 1109, lines: [{ name: 'Diagnostics', amount_cents: 12500 }], ...o });
 const issued = (o = {}) => ({ ...draft(), status: 'issued', label: 'NY-1053', bill_number: 1053, payment_status: 'unpaid', balance_cents: 13609, payments: [], ...o });
 const ctx = (o = {}) => ({ visit: visit(), known: knownOf(draft()), ack: null, money: true, now: NOW, ...o });
+const payOf = (t) => t.buttons.find((b) => b.key === 'pay');
 const keys = (t) => t.buttons.map((b) => `${b.key}:${b.state}${b.lit ? '*' : ''}`).join(' ');
 
 test('before Finish: the three are there, calm; the bill row with Change (d0)', () => {
@@ -263,20 +264,20 @@ test('a tile: nothing to pay is «No charge», not «Paid» (the Teamlead on #10
 test('DP-APP1: a deposit asked — «$200.00 now» under Get paid; paid — Get paid done with the amount (deposit a1, a4)', async () => {
   const { tileOf } = await import('./three.js');
   const asked = threeOf(ctx({ known: knownOf(draft({ total_cents: 45074, deposit_requested_cents: 20000, deposit_due_cents: 20000 })) }));
-  assert.equal(asked.buttons[1].line, '$200.00 now');
-  assert.deepEqual(tileOf(asked.buttons[1]), { word: 'Get paid', line: '$200.00 now' });
+  assert.equal(payOf(asked).line, '$200.00 now');
+  assert.deepEqual(tileOf(payOf(asked)), { word: 'Get paid', line: '$200.00 now' });
   const paid = issued({ total_cents: 45074, balance_cents: 25074, payment_status: 'partly_paid', deposit_requested_cents: 20000, deposit_due_cents: 0,
     payments: [{ kind: 'payment', amount_cents: 20000, method: 'cash', received_at: '2026-11-24T18:52:00.000Z', voided_at: null }] });
   const t = threeOf(ctx({ known: knownOf(paid) }));
-  assert.equal(t.buttons[1].state, 'done');
-  assert.deepEqual(tileOf(t.buttons[1]), { word: 'Paid', line: '$200.00' });
-  assert.equal(t.buttons[1].label, 'Paid $200.00, deposit · $250.74 left at the install. Done');
+  assert.equal(payOf(t).state, 'done');
+  assert.deepEqual(tileOf(payOf(t)), { word: 'Paid', line: '$200.00' });
+  assert.equal(payOf(t).label, 'Paid $200.00, deposit · $250.74 left at the install. Done');
   // part of the deposit paid: still to take, the rest of it «now»
   const part = threeOf(ctx({ known: knownOf({ ...paid, deposit_due_cents: 5000, deposit_requested_cents: 25000 }) }));
-  assert.deepEqual([part.buttons[1].state, part.buttons[1].line], ['part', '$50.00 now']);
+  assert.deepEqual([payOf(part).state, payOf(part).line], ['part', '$50.00 now']);
   // a part payment with no deposit asked: as before
   const plain = threeOf(ctx({ known: knownOf({ ...paid, deposit_requested_cents: null, deposit_due_cents: null }) }));
-  assert.deepEqual([plain.buttons[1].state, plain.buttons[1].line], ['part', '$250.74 left']);
+  assert.deepEqual([payOf(plain).state, payOf(plain).line], ['part', '$250.74 left']);
 });
 
 test('a carried bill (an installation of the sold job): Get paid on the whole balance, no deposit words (the Architect on #120)', async () => {
@@ -284,12 +285,12 @@ test('a carried bill (an installation of the sold job): Get paid on the whole ba
   const sold = issued({ visit_id: 5, total_cents: 80000, balance_cents: 60000, payment_status: 'partly_paid', deposit_requested_cents: 20000, deposit_due_cents: 0,
     payments: [{ kind: 'payment', amount_cents: 20000, method: 'cash', received_at: '2026-11-24T18:52:00.000Z', voided_at: null }] });
   const install = threeOf(ctx({ visit: visit({ id: 9, visit_kind: 'installation' }), known: knownOf(sold) }));
-  assert.deepEqual([install.buttons[1].state, install.buttons[1].line], ['part', '$600.00 left']);
+  assert.deepEqual([payOf(install).state, payOf(install).line], ['part', '$600.00 left']);
   const own = threeOf(ctx({ visit: visit({ id: 5 }), known: knownOf(sold) }));
-  assert.deepEqual(tileOf(own.buttons[1]), { word: 'Paid', line: '$200.00' });
+  assert.deepEqual(tileOf(payOf(own)), { word: 'Paid', line: '$200.00' });
   // not paid at the sale: no «$200.00 now» on the install
   const unpaid = { ...sold, balance_cents: 80000, payment_status: 'unpaid', payments: [], deposit_due_cents: 20000 };
-  assert.equal(threeOf(ctx({ visit: visit({ id: 9 }), known: knownOf(unpaid) })).buttons[1].line, '$800.00');
+  assert.equal(payOf(threeOf(ctx({ visit: visit({ id: 9 }), known: knownOf(unpaid) }))).line, '$800.00');
 });
 
 test('the sale\'s draft an installation carries (be#353): no «Change», a press makes it final', () => {
@@ -315,4 +316,21 @@ test('Get paid on a draft: the total less the job\'s deposit its issue takes (DE
   assert.equal(line(draft({ ...sale, deposits_to_apply_cents: 10000, deposit_requested_cents: 20000, deposit_due_cents: 20000 })), '$200.00 now');
   // an issued bill has it in its balance: never twice
   assert.equal(line(issued({ total_cents: 60000, balance_cents: 50000, deposits_applied_cents: 10000, deposits_to_apply_cents: null })), '$500.00');
+});
+
+test('a visit with a deposit: no Get signature, the order goes on without it; one taken already stays (QA Q4)', () => {
+  const ids = (t) => t.buttons.map((b) => b.key).join(' ');
+  const asked = { visit_id: 7, deposit_requested_cents: 20000, deposit_due_cents: 20000 };
+  assert.equal(ids(threeOf(ctx({ known: knownOf(draft(asked)) }))), 'pay send');
+  const done = closed({ outcome: 'deposit' });
+  const after = threeOf(ctx({ visit: done, known: knownOf(issued(asked)), ack: { status: 'ok', signed: false } }));
+  assert.equal(ids(after), 'pay send');
+  assert.equal(after.lit, 'pay', 'the next step, not a signature that is not there');
+  // required: it does not hold the visit either
+  const steps = [{ key: 'signs', mode: 'required' }, { key: 'collect', mode: 'optional' }, { key: 'give', mode: 'optional' }];
+  assert.equal(ids(threeOf(ctx({ visit: { ...done, steps }, known: knownOf(issued(asked)) }))), 'pay send');
+  const signed = { status: 'ok', signed: true, name: 'Test Customer', at: '2026-11-24T15:27:00Z' };
+  assert.equal(ids(threeOf(ctx({ visit: done, known: knownOf(issued(asked)), ack: signed }))), 'sign pay send');
+  // the installation takes it
+  assert.equal(ids(threeOf(ctx({ visit: visit({ id: 9, visit_kind: 'installation' }), known: knownOf(issued(asked)) }))), 'sign pay send');
 });

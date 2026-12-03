@@ -13,7 +13,7 @@
 // The request counts the payments in (the server's due = requested − paid): the sheet's field is
 // «Due now», so the body is what is typed plus what is paid already.
 import { balanceOf, usd } from './model.js';
-import { clockAmPm, momentWall, parseWall } from '../myDay/model.js';
+import { clockAmPm, momentWall, parseWall, stateOf } from '../myDay/model.js';
 import { monthDay } from '../myDay/visit.js';
 import { methodWord } from '../pay/model.js';
 import { moneyError, parseMoney } from '../utils/money.js';
@@ -31,6 +31,14 @@ export function ownBill(bill, visitId) {
 // carrying the sold bill is not it: nobody home, the visit closes as no access and the sale stands
 // (schedule check № 3, be#352)
 export const ownFinal = (known, visitId) => !!known && known.status === 'issued' && ownBill(known.bill, visitId);
+// The customer signs that «the work on this bill is done»: on a visit with a deposit it is still ahead,
+// so the signature is taken at the installation and not offered here (the lead, QA Q4 2026-12-02).
+// Before Finish — a deposit asked on the visit's own bill; after it — closed as «deposit».
+export function signsLater(bill, visit) {
+  if (!visit) return false;
+  if (stateOf(visit) === 'closed') return visit.outcome === 'deposit';
+  return !!bill && ownBill(bill, visit.id) && Number.isFinite(bill.deposit_requested_cents);
+}
 const livePayments = (bill) => (Array.isArray(bill.payments) ? bill.payments : []).filter((p) => p && p.kind === 'payment' && !p.voided_at);
 // What came in on the bill: the server's paid_cents, else its live payments
 export function paidOf(bill) {

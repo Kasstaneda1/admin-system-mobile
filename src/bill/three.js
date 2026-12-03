@@ -33,6 +33,7 @@
 import { canBill, toApplyOf, usd } from './model.js';
 import { clock, closedMoment, momentWall, stateOf } from '../myDay/model.js';
 import { dueOf } from '../pay/model.js';
+import { signsLater } from './deposit.js';
 import { SKIPS, canSkip, skippedLabel, skippedLine, skippedOf } from '../steps/skip.js';
 
 export const THREE_KEYS = { sign: 'signs', pay: 'collect', send: 'give' };
@@ -204,9 +205,12 @@ export function threeOf(ctx) {
     const at = closedMoment(visit);
     return { kind: 'nobill', title: `Finished${at ? ` ${clock(at.minutes)}` : ''} · no bill`, line: deposit };
   }
-  const { list, issue, next } = orderOf(visit);
-  const issueOff = issue === 'off';
   const bill = known && known.bill ? known.bill : null;
+  const { list: all, issue, next } = orderOf(visit);
+  const issueOff = issue === 'off';
+  // a visit with a deposit: the signature waits for the installation — one taken already stays
+  const signed = !!ack && ack.status === 'ok' && !!ack.signed;
+  const list = signsLater(bill, visit) && !signed ? all.filter((s) => s.key !== 'sign') : all;
   const issued = bill && known.status === 'issued' ? bill : null;
   const row = billRow(known, { issueOff });
   // Issue off: nothing before the office makes the bill final; then Get paid alone, plain
