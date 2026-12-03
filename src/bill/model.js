@@ -182,11 +182,20 @@ export function totalsOf(bill) {
   const tax = taxOf(bill);
   rows.push({ key: 'tax', label: tax.label, sub: tax.sub, value: usd(bill.tax_cents || 0), kind: 'plain' });
   rows.push({ key: 'total', label: 'Total', value: usd(bill.total_cents), kind: 'total' });
-  if (bill.deposits_applied_cents > 0) rows.push({ key: 'deposits', label: 'Deposits applied', value: usd(-bill.deposits_applied_cents), kind: 'deduction' });
+  if (depositsOf(bill) > 0) rows.push({ key: 'deposits', label: 'Deposits applied', value: usd(-depositsOf(bill)), kind: 'deduction' });
   rows.push({ key: 'balance', label: 'Balance due', value: usd(balanceOf(bill)), kind: 'balance', due: balanceOf(bill) > 0 });
   return rows;
 }
-export const balanceOf = (bill) => (Number.isFinite(bill.balance_cents) ? bill.balance_cents : (bill.total_cents || 0) - (bill.deposits_applied_cents || 0));
+// The job's deposits a draft's issue will take (DEP5, be#355: counted by the server as the issue does);
+// 0 — an issued bill (they are in its deposits_applied_cents and balance), an older server
+export const toApplyOf = (bill) => (bill && bill.status === 'draft' && bill.deposits_to_apply_cents > 0 ? bill.deposits_to_apply_cents : 0);
+const depositsOf = (bill) => (bill.deposits_applied_cents || 0) + toApplyOf(bill);
+// What the customer pays: a draft's balance from the server is still without those deposits
+export function balanceOf(bill) {
+  const left = Number.isFinite(bill.balance_cents) ? bill.balance_cents : (bill.total_cents || 0) - (bill.deposits_applied_cents || 0);
+  const taken = toApplyOf(bill);
+  return taken ? Math.max(0, left - taken) : left;
+}
 // The line over the main button: 'Total $250.41 · balance due' and '$150.41'
 // switched-off tax says so instead (design app-tax-off «Total · no tax»): 'No tax · balance due'
 export function footOf(bill) {
@@ -524,7 +533,7 @@ export function previewOf(bill, visit, today) {
     groups,
     totals,
     total: usd(bill.total_cents),
-    deposits: bill.deposits_applied_cents > 0 ? usd(-bill.deposits_applied_cents) : null,
+    deposits: depositsOf(bill) > 0 ? usd(-depositsOf(bill)) : null,
     message: typeof bill.message === 'string' && bill.message.trim() ? bill.message.trim() : null,
     warranty: typeof company.warranty_text === 'string' && company.warranty_text.trim() ? company.warranty_text.trim() : null,
   };

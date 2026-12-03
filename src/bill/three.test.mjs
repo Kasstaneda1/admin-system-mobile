@@ -303,3 +303,16 @@ test('the sale\'s draft an installation carries (be#353): no «Change», a press
     assert.equal(threeOf(ctx({ known: knownOf(draft(own)) })).row.change, true, JSON.stringify(own));
   }
 });
+
+test('Get paid on a draft: the total less the job\'s deposit its issue takes (DEP5)', () => {
+  const line = (bill) => threeOf(ctx({ known: knownOf(bill) })).buttons.find((b) => b.key === 'pay').line;
+  const sale = { total_cents: 60000, balance_cents: 60000 };
+  assert.equal(line(draft({ ...sale, deposits_to_apply: [{ payment_id: 1, cents: 10000 }], deposits_to_apply_cents: 10000 })), '$500.00');
+  // none, not said (an older server), the deposit covers all
+  for (const cents of [0, null, undefined]) assert.equal(line(draft({ ...sale, deposits_to_apply_cents: cents })), '$600.00');
+  assert.equal(line(draft({ ...sale, deposits_to_apply_cents: 60000 })), '$0.00');
+  // «Add deposit» on the bill: what is asked now, as before
+  assert.equal(line(draft({ ...sale, deposits_to_apply_cents: 10000, deposit_requested_cents: 20000, deposit_due_cents: 20000 })), '$200.00 now');
+  // an issued bill has it in its balance: never twice
+  assert.equal(line(issued({ total_cents: 60000, balance_cents: 50000, deposits_applied_cents: 10000, deposits_to_apply_cents: null })), '$500.00');
+});

@@ -30,7 +30,7 @@
 //   'loading' | 'unknown' | 'ok', signed, name, at, parts } — GET …/acknowledgment, or a signature
 //   still on this phone: { status: 'ok', signed: true, pending: true }), money (takes_payments),
 //   deposits (the job's open deposits in cents, for Deposit taken), now ({ date, minutes }) }
-import { canBill, usd } from './model.js';
+import { canBill, toApplyOf, usd } from './model.js';
 import { clock, closedMoment, momentWall, stateOf } from '../myDay/model.js';
 import { dueOf } from '../pay/model.js';
 import { SKIPS, canSkip, skippedLabel, skippedLine, skippedOf } from '../steps/skip.js';
@@ -149,7 +149,7 @@ function payButton(raw, issuedRaw, empty, own = true) {
   if (empty) return { state: 'wait', title: 'Get paid', line: 'Add the work first' };
   if (!bill) return { state: 'todo', title: 'Get paid', line: null };
   const now = depositDue(bill) > 0 ? `${usd(depositDue(bill))} now` : null;
-  if (!issued) return { state: 'todo', title: 'Get paid', line: now || (Number.isFinite(bill.total_cents) ? usd(bill.total_cents) : null) };
+  if (!issued) return { state: 'todo', title: 'Get paid', line: now || (Number.isFinite(bill.total_cents) ? usd(Math.max(0, bill.total_cents - toApplyOf(bill))) : null) };
   if (PAID.includes(bill.payment_status)) {
     const paid = (Array.isArray(bill.payments) ? bill.payments : []).filter((p) => p && p.kind === 'payment' && !p.voided_at);
     const last = paid[paid.length - 1];

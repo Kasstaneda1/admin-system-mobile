@@ -391,3 +391,17 @@ test('overApproval: nothing over, not a draft, or only above the quoted fee — 
   // an issued bill is frozen
   assert.equal(overApproval({ status: 'issued', authorization: { needs_new: true, current_cents: 30000, authorization: { amount_cents: 10000 } } }), null);
 });
+
+test('a draft that will take the job\'s deposit says so everywhere, as its PDF will (DEP5)', () => {
+  const sale = { ...BILL, total_cents: 60000, balance_cents: 60000, deposits_applied_cents: 0, deposits_to_apply_cents: 10000 };
+  const last = (bill) => totalsOf(bill).slice(-2).map((r) => [r.label, r.value]);
+  assert.deepEqual(last(sale), [['Deposits applied', '−$100.00'], ['Balance due', '$500.00']]);
+  assert.equal(footOf(sale).big, '$500.00');
+  const doc = previewOf(sale, VISIT, '2026-12-02');
+  assert.deepEqual([doc.total, doc.deposits, doc.amountDue], ['$600.00', '−$100.00', '$500.00']);
+  // the same bill issued: the server counted it in, not taken off twice
+  const issued = { ...sale, status: 'issued', balance_cents: 50000, deposits_applied_cents: 10000, deposits_to_apply_cents: null };
+  assert.deepEqual(last(issued), last(sale));
+  // without the field (an older server) — as before
+  assert.deepEqual(last({ ...sale, deposits_to_apply_cents: undefined }), [['Total', '$600.00'], ['Balance due', '$600.00']]);
+});
