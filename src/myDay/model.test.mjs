@@ -7,7 +7,7 @@ import {
   clock, clockAmPm, windowText, windowLines, durationText, greeting, firstName, shortName, planOf, visitDay, stateOf, kindText, areaOf, tagOf,
   buildDay, listItems, stripOf, headerLine, weekCounts, nextBusyDay, offerText, emptyText, keepWeek, keptWeek, offlineText, failedText,
   skewOf, nowWall, addressLine, directionsLinks, telLink, MAX_WEEKS_KEPT, DAY_START, DAY_END, isLogged, movedToText, loggedTag,
-  whatOf, moneyOf, dollars, kindVisitText, resultWord,
+  whatOf, moneyOf, metaOf, soldOf, dollars, kindVisitText, resultWord,
 } from './model.js';
 
 const TUE = '2026-11-10';
@@ -645,6 +645,24 @@ test('the calm row: where, what is broken, the money (design-mockups/app-calm p1
   const strip = stripOf(day, now);
   assert.deepEqual(strip.items.map((i) => i.kind), ['done', 'done', 'here', 'later']);
   assert.deepEqual(strip.ticks.map((t) => t.text), ['8 AM', '10', '12', '2', '4', '7 PM']);
+});
+
+test('a visit closed with a deposit: what is paid and what is left, not a debt (schedule check № 9)', () => {
+  const closed = (bill_money, outcome = 'deposit') => metaOf({ state: 'closed', visit: { outcome, status: 'completed', bill_money } }, null);
+  const money = { total_cents: 60000, balance_cents: 40000, payment_status: 'partial', deposit_due_cents: 0 };
+  assert.deepEqual(closed(money), [{ text: 'Deposit paid $200.00' }, { text: '$400.00 left' }]);
+  // no deposit asked (null), paid anyway
+  assert.deepEqual(closed({ ...money, deposit_due_cents: null }), [{ text: 'Deposit paid $200.00' }, { text: '$400.00 left' }]);
+  // asked, nothing came in yet; nothing asked and nothing paid: someone has to ask
+  assert.deepEqual(closed({ ...money, balance_cents: 60000, deposit_due_cents: 20000 }), [{ text: 'Deposit $200.00 waiting', due: true }]);
+  assert.deepEqual(closed({ ...money, balance_cents: 60000, deposit_due_cents: null }), [{ text: 'Sold $600.00' }, { text: 'nothing paid', due: true }]);
+  // the rest is paid since: as any paid visit
+  assert.deepEqual(closed({ ...money, balance_cents: 0, payment_status: 'paid' }), [{ text: 'Deposit taken' }, { text: 'Paid $600.00' }]);
+  // no money in the answer (a helper, no payments right): the result alone
+  assert.deepEqual(closed(null), [{ text: 'Deposit taken' }]);
+  assert.equal(soldOf({ outcome: 'deposit', bill_money: { total_cents: 60000, balance_cents: null } }), null);
+  // another result with the same money is a debt, as before: the installation that did not take the rest
+  assert.deepEqual(closed(money, 'installation'), [{ text: 'Installed' }, { text: '$400.00 due', due: true }]);
 });
 
 test('the calm row: money, fee, what — what the server may leave out', () => {
