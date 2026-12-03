@@ -27,15 +27,20 @@ export function Chip({ chip }) {
   );
 }
 
-// TOTAL | PAID | DUE in one card (model numbersFit; a large iPhone font does not cut the amounts)
+// TOTAL | PAID | DUE in one card; four amounts in two rows (model numbersFit).
+// The labels grow with a large iPhone font no more than the amounts
 export function Numbers({ rows }) {
-  const { pad, size } = numbersFit(rows);
+  const { lines, size, scale } = numbersFit(rows);
   return (
     <View style={styles.numbers}>
-      {rows.map((r, i) => (
-        <View key={r.key} style={[styles.number, { paddingHorizontal: pad }, i > 0 && styles.numberNext]} accessible accessibilityLabel={`${r.label} ${r.value}`}>
-          <Text style={styles.numberLabel}>{r.label.toUpperCase()}</Text>
-          <Text style={[styles.numberValue, r.due && styles.numberDue, { fontSize: size }]} numberOfLines={1} maxFontSizeMultiplier={1}>{r.value}</Text>
+      {lines.map((line, n) => (
+        <View key={line[0].key} style={[styles.numberLine, n > 0 && styles.numberLineNext]}>
+          {line.map((r, i) => (
+            <View key={r.key} style={[styles.number, i > 0 && styles.numberNext]} accessible accessibilityLabel={`${r.label} ${r.value}`}>
+              <Text style={styles.numberLabel} numberOfLines={1} maxFontSizeMultiplier={1.2}>{r.label.toUpperCase()}</Text>
+              <Text style={[styles.numberValue, r.due && styles.numberDue, { fontSize: size }]} numberOfLines={1} maxFontSizeMultiplier={scale}>{r.value}</Text>
+            </View>
+          ))}
         </View>
       ))}
     </View>
@@ -234,7 +239,9 @@ const styles = StyleSheet.create({
   shotLinkText: { fontSize: 15, fontWeight: '600', color: colors.brandPressed },
   chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, maxWidth: '100%' },
   chipText: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
-  numbers: { flexDirection: 'row', borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  numbers: { borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  numberLine: { flexDirection: 'row' },
+  numberLineNext: { borderTopWidth: 1, borderTopColor: colors.borderDefault },
   number: { flex: 1, paddingHorizontal: 12, paddingVertical: 10 },
   numberNext: { borderLeftWidth: 1, borderLeftColor: colors.borderDefault },
   numberLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },

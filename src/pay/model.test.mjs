@@ -275,17 +275,19 @@ test('a check with no number: asked once (QA 25.11), not a ban; cash and a numbe
   assert.equal(NO_CHECK_NUMBER.go, 'Record without a number');
 });
 
-test('numbersFit: the amounts stay whole in three columns and in four (a deposit and a payment, QA 2026-12-03)', () => {
+test('numbersFit: three amounts in a row, four (a deposit and a payment) two by two, each whole (QA 2026-12-03)', () => {
   const fit = (total, deposit, paid) => {
     const rows = numbersOf({ total_cents: total, deposits_applied_cents: deposit, paid_cents: paid, balance_cents: total - deposit - paid });
-    const { pad, size } = numbersFit(rows);
-    // the widest amount, 0.59 of the size a character, inside its column on the narrowest iPhone
-    const widest = Math.max(...rows.map((r) => r.value.length)) * size * 0.59;
-    assert.ok(widest <= 343 / rows.length - 2 * pad, `${rows.map((r) => r.value).join(' ')}: ${widest}`);
-    return [rows.length, size];
+    const { lines, size, scale } = numbersFit(rows);
+    // the widest amount at the largest font allowed, 0.59 of the size a character, inside its column on the narrowest iPhone
+    const widest = Math.max(...rows.map((r) => r.value.length)) * size * scale * 0.59;
+    assert.ok(widest <= 343 / lines[0].length - 24, `${rows.map((r) => r.value).join(' ')}: ${widest}`);
+    return [lines.map((l) => l.map((r) => r.label).join(' | ')), size, scale];
   };
-  assert.deepEqual(fit(42461, 0, 0), [3, 20]);
-  assert.deepEqual(fit(142461, 0, 0), [3, 16]);
-  assert.deepEqual(fit(60000, 10000, 20000), [4, 14]);
-  assert.deepEqual(fit(423456, 123456, 123456), [4, 11]);
+  assert.deepEqual(fit(42461, 0, 0), [['Total | Paid | Due'], 20, 1]);
+  assert.deepEqual(fit(142461, 0, 0), [['Total | Paid | Due'], 16, 1]);
+  const four = ['Total | Deposit', 'Paid | Due'];
+  assert.deepEqual(fit(60000, 10000, 20000), [four, 20, 1.2]);
+  assert.deepEqual(fit(443121, 123456, 123456), [four, 20, 1.2]);
+  assert.deepEqual(fit(4431210, 1234560, 1234560), [four, 18, 1.2]);
 });
