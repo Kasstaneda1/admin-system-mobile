@@ -13,6 +13,7 @@ import { Tag } from '../myDay/parts';
 import Icon from '../myDay/Icon';
 import { useAuth } from '../session/AuthContext';
 import { takesPayments } from '../perms/model';
+import { fitSize } from '../utils/fitSize';
 
 export default function MovedScreen({ route, navigation }) {
   const { visit = null, date = null, skew = 0 } = route.params || {};
@@ -55,7 +56,7 @@ export default function MovedScreen({ route, navigation }) {
               {card.tiles.map((t) => (
                 <View key={t.key} style={styles.tile} accessible accessibilityLabel={`${t.label} was ${t.big} ${t.small}`.trim()}>
                   <Text style={styles.tileLabel}>{t.label.toUpperCase()}</Text>
-                  <Text style={[styles.tileBig, t.big.length > 6 && styles.tileBigLong, t.struck && styles.struck]} numberOfLines={1} adjustsFontSizeToFit>{t.big}</Text>
+                  <Text style={[styles.tileBig, t.big.length > 6 && styles.tileBigLong, { fontSize: fitSize(t.big, t.big.length > 6 ? 18 : 26, 89) }, t.struck && styles.struck]}>{t.big}</Text>
                   {t.small ? <Text style={styles.tileSmall} numberOfLines={1}>{t.small}</Text> : null}
                 </View>
               ))}

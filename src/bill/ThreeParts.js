@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { colors } from '../constants/colors';
 import Icon from '../myDay/Icon';
 import { BUSY_WORDS, tileOf } from './three';
+import { WORDS, fitSize } from '../utils/fitSize';
 
 // The bill's row in the visit's body, calm (design-mockups/app-calm p2, p3): no frame, no icon —
 // «BILL» in small caps, then «$103.43  Diagnostics $95.00 + tax» and the Change link on the right
@@ -87,7 +88,7 @@ export function ThreeButtons({ three, busy = null, failure = null, onPress, onSk
               accessibilityHint={b.lit ? 'Next step' : undefined} accessibilityState={{ busy: running, disabled: off }}>
               {running ? <ActivityIndicator color={fg} style={s.icon} /> : <Icon name={done ? 'checkc' : b.icon} size={24} color={fg} />}
               <View style={s.btnBody}>
-                <Text style={[s.title, (done || skipped) && s.titleDone, { color: skipped ? colors.fgDefault : fg }]} numberOfLines={1} adjustsFontSizeToFit>{running ? BUSY_WORDS[b.key] : b.title}</Text>
+                <Text style={[s.title, (done || skipped) && s.titleDone, { color: skipped ? colors.fgDefault : fg }]} numberOfLines={1}>{running ? BUSY_WORDS[b.key] : b.title}</Text>
                 {!running && b.line ? <Text style={[s.line, { color: lineFg }]} numberOfLines={1}>{b.line}</Text> : null}
               </View>
             </TouchableOpacity>
@@ -104,7 +105,7 @@ export function ThreeButtons({ three, busy = null, failure = null, onPress, onSk
 export function SkipButton({ words, off = false, onPress }) {
   return (
     <TouchableOpacity style={[s.skipBtn, off && s.off]} onPress={onPress} disabled={off} accessibilityRole="button" accessibilityHint="Asks why">
-      <Text style={s.skipBtnText} numberOfLines={1} adjustsFontSizeToFit>{words}</Text>
+      <Text style={s.skipBtnText} numberOfLines={1}>{words}</Text>
     </TouchableOpacity>
   );
 }
@@ -136,9 +137,9 @@ export function ThreeTiles({ three, busy = null, failure = null, onPress, onSkip
               {running ? <ActivityIndicator color={fg} style={s.tileIcon} /> : null}
               <View style={s.tileWordRow}>
                 {done && !running ? <Icon name="check" size={14} color={colors.fgSecondary} /> : null}
-                <Text style={[s.tileWord, b.lit && s.tileWordLit, { color: fg }]} numberOfLines={1} adjustsFontSizeToFit>{t.word}</Text>
+                <Text style={[s.tileWord, b.lit && s.tileWordLit, { color: fg }]} numberOfLines={1}>{t.word}</Text>
               </View>
-              {t.line ? <Text style={[s.tileLine, { color: lineFg }]} numberOfLines={1} adjustsFontSizeToFit>{t.line}</Text> : null}
+              {t.line ? <Text style={[s.tileLine, { color: lineFg, fontSize: fitSize(t.line, 13, 95, WORDS) }]} numberOfLines={1}>{t.line}</Text> : null}
             </TouchableOpacity>
           );
         })}

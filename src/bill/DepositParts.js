@@ -213,7 +213,7 @@ export function DepositSheet({ visible, bill, sending = false, failure = null, b
         <TouchableOpacity style={[s.askBtn, (sending || !amount.cents) && s.off]} onPress={ask} disabled={sending}
           accessibilityRole="button" accessibilityState={{ disabled: sending, busy: sending }}>
           {sending ? <ActivityIndicator color={colors.fgOnFill} /> : (
-            <Text style={s.askText} numberOfLines={1} adjustsFontSizeToFit>{amount.cents && !amount.error ? `Ask for ${usd(amount.cents)}` : 'Ask for the deposit'}</Text>
+            <Text style={s.askText} numberOfLines={1}>{amount.cents && !amount.error ? `Ask for ${usd(amount.cents)}` : 'Ask for the deposit'}</Text>
           )}
         </TouchableOpacity>
         {sheet.again && onRemove ? (

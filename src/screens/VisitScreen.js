@@ -997,7 +997,7 @@ export default function VisitScreen({ route, navigation }) {
               {hidden ? (
                 <TouchableOpacity style={[styles.bigBtn, styles.bigGhost]} onPress={() => callOffice(userId, shown.visit)} accessibilityRole="button" accessibilityLabel="Call the office">
                   <Icon name="phone" size={22} color={colors.brandPressed} />
-                  <Text style={[styles.bigText, { color: colors.brandPressed }]} numberOfLines={1} adjustsFontSizeToFit>Call the office</Text>
+                  <Text style={[styles.bigText, { color: colors.brandPressed, fontSize: 14 }]} numberOfLines={1}>Call the office</Text>
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity style={[styles.bigBtn, styles.bigGhost]} onPress={() => callCustomer(shown.visit, userId)} accessibilityRole="button" accessibilityLabel={`Call ${card.name}`}>

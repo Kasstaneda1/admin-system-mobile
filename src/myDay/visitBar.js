@@ -8,6 +8,7 @@ import Icon from './Icon';
 import { FinishDiagnosisField } from '../diagnosis/field';
 import { PART_NAME_MAX, PART_NUMBER_MAX, finishTitle, notFixedAt } from './actions';
 import { SkipButton, ThreeButtons, ThreeTiles } from '../bill/ThreeParts';
+import { WORDS, fitSize } from '../utils/fitSize';
 import { keyboardFirst } from './keyboardTap';
 
 // A field of the screen has the focus now (myDay/keyboardTap.js keyboardFirst)
@@ -128,7 +129,7 @@ export function ActionBar({ bar, pending, failure, blocked, bottom, onPress, onR
               <>
                 <Icon name={primary.icon} size={24} color={colors.onAccent} />
                 <View style={styles.pairText}>
-                  <Text style={styles.mainText} numberOfLines={1} adjustsFontSizeToFit>{primary.label}</Text>
+                  <Text style={styles.mainText} numberOfLines={1}>{primary.label}</Text>
                   <Text style={styles.pairSubLit} numberOfLines={1}>{primary.sub}</Text>
                 </View>
               </>
@@ -140,7 +141,7 @@ export function ActionBar({ bar, pending, failure, blocked, bottom, onPress, onR
               <>
                 <Icon name="check" size={24} color={colors.brandPressed} />
                 <View style={styles.pairText}>
-                  <Text style={styles.pairFinishText} numberOfLines={1} adjustsFontSizeToFit>Finish</Text>
+                  <Text style={styles.pairFinishText} numberOfLines={1}>Finish</Text>
                   <Text style={styles.pairSub} numberOfLines={1}>without it</Text>
                 </View>
               </>
@@ -150,7 +151,7 @@ export function ActionBar({ bar, pending, failure, blocked, bottom, onPress, onR
       ) : primary && quietNext ? (
         <TouchableOpacity style={[styles.nextQuiet, primary.off && styles.off]} disabled={primary.off} onPress={primary.press} accessibilityRole="button"
           accessibilityState={{ disabled: primary.off }}>
-          <Text style={styles.nextQuietText} numberOfLines={1} adjustsFontSizeToFit>{primary.label}</Text>
+          <Text style={styles.nextQuietText} numberOfLines={1}>{primary.label}</Text>
         </TouchableOpacity>
       ) : primary ? (
         <TouchableOpacity style={[styles.main, isNext && styles.mainNext, primary.off && styles.off]} disabled={primary.off} onPress={primary.press} accessibilityRole="button"
@@ -158,7 +159,7 @@ export function ActionBar({ bar, pending, failure, blocked, bottom, onPress, onR
           {spinner(primary.action) || primary.busy ? <ActivityIndicator color={isNext ? colors.fgOnFill : colors.onAccent} /> : (
             <>
               <Icon name={primary.icon} size={24} color={isNext ? colors.fgOnFill : colors.onAccent} />
-              <Text style={[styles.mainText, isNext && styles.mainTextNext]} numberOfLines={1} adjustsFontSizeToFit>{primary.label}</Text>
+              <Text style={[styles.mainText, isNext && styles.mainTextNext]} numberOfLines={1}>{primary.label}</Text>
             </>
           )}
         </TouchableOpacity>
@@ -175,7 +176,7 @@ export function ActionBar({ bar, pending, failure, blocked, bottom, onPress, onR
               {spinner(b.action) ? <ActivityIndicator color={colors.fgDefault} /> : (
                 <>
                   <Icon name={b.icon} size={20} color={colors.brandPressed} />
-                  <Text style={styles.secondText} numberOfLines={1} adjustsFontSizeToFit>{b.label}</Text>
+                  <Text style={[styles.secondText, { fontSize: fitSize(b.label, 16, 117, WORDS) }]} numberOfLines={1}>{b.label}</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -264,7 +265,7 @@ export function StepStrip({ strip, label }) {
             {s.mark === 'done' ? <Icon name="check" size={16} color={colors.fgOnFill} />
               : <Text style={[styles.stripNum, s.mark === 'now' && styles.stripNumNow]}>{s.n}</Text>}
           </View>
-          <Text style={[styles.stripLabel, s.mark === 'now' && styles.stripLabelNow]} numberOfLines={1} adjustsFontSizeToFit>{s.label}</Text>
+          <Text style={[styles.stripLabel, s.mark === 'now' && styles.stripLabelNow]} numberOfLines={1}>{s.label}</Text>
         </View>
       ))}
     </View>

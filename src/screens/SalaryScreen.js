@@ -10,6 +10,7 @@ import { logError } from '../utils/logError';
 import Icon from '../myDay/Icon';
 import { canGoNext, monthsOf, salaryError, yearTiles } from '../salary/model';
 import { NoData, SalaryFrame, TabTitle, salaryStyles } from '../salary/parts';
+import { fitSize } from '../utils/fitSize';
 
 const todayOf = () => {
   const now = new Date();
@@ -73,7 +74,7 @@ export default function SalaryScreen({ navigation }) {
                 onPress={() => navigation.navigate('SalaryMonth', { year, month: t.month })}
                 accessibilityRole="button" accessibilityLabel={`${t.name} ${year}, ${t.empty ? 'no jobs' : `${t.amount}, ${t.sub}`}`}>
                 <Text style={[styles.tileName, t.quiet && styles.tileQuiet]}>{t.name}</Text>
-                <Text style={[styles.tileAmount, t.empty && styles.tileQuiet]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t.amount}</Text>
+                <Text style={[styles.tileAmount, t.empty && styles.tileQuiet, { fontSize: fitSize(t.amount, 16, 84) }]}>{t.amount}</Text>
                 <Text style={[styles.tileSub, t.empty && styles.tileQuiet]}>{t.sub}</Text>
               </TouchableOpacity>
             ))}

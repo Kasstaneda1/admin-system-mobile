@@ -334,7 +334,7 @@ export default function PayScreen({ route, navigation }) {
                   ) : (
                     <View style={styles.collect}>
                       <View style={styles.flex} accessible accessibilityLabel={`Collect now ${usd(shownCents)}, ${subOf()}`}>
-                        <Text style={styles.collectBig} numberOfLines={1} adjustsFontSizeToFit>{usd(shownCents)}</Text>
+                        <Text style={styles.collectBig}>{usd(shownCents)}</Text>
                         <Text style={styles.collectSub}>{subOf()}</Text>
                       </View>
                       {form.locked ? null : (

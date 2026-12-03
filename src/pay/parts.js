@@ -9,6 +9,7 @@ import { colors } from '../constants/colors';
 import Icon from '../myDay/Icon';
 import { METHODS } from './model';
 import { PHOTO_ADDED, PHOTO_ASK, PHOTO_NOTE } from './checkPhoto';
+import { fitSize } from '../utils/fitSize';
 
 // The state over the numbers, one line of words with a small grey icon (calm look: no pill):
 // given, issued not given — dark amber words («look here»), draft or void
@@ -34,7 +35,7 @@ export function Numbers({ rows }) {
       {rows.map((r, i) => (
         <View key={r.key} style={[styles.number, i > 0 && styles.numberNext]} accessible accessibilityLabel={`${r.label} ${r.value}`}>
           <Text style={styles.numberLabel}>{r.label.toUpperCase()}</Text>
-          <Text style={[styles.numberValue, r.due && styles.numberDue]} numberOfLines={1} adjustsFontSizeToFit>{r.value}</Text>
+          <Text style={[styles.numberValue, r.due && styles.numberDue, { fontSize: fitSize(r.value, 20, 90) }]}>{r.value}</Text>
         </View>
       ))}
     </View>
@@ -46,7 +47,7 @@ export function BigHead({ label, big, sub }) {
   return (
     <View style={styles.bigHead} accessible accessibilityLabel={[label, big, sub].filter(Boolean).join(', ')}>
       <Text style={styles.label}>{label.toUpperCase()}</Text>
-      <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{big}</Text>
+      <Text style={styles.big}>{big}</Text>
       {sub ? <Text style={styles.bigSub}>{sub}</Text> : null}
     </View>
   );
