@@ -68,7 +68,10 @@ test('percents, quantities and prices are read and written without floats', () =
 
 test('a line says what it is and how it is counted', () => {
   assert.equal(lineName(LABOR), 'Repair labor — washer');
-  assert.equal(lineName(PUMP), 'Drain pump · DC31-00178A');
+  // a part number only when the customers of the bill see it (PN)
+  assert.equal(lineName(PUMP), 'Drain pump');
+  assert.equal(lineName(PUMP, true), 'Drain pump · DC31-00178A');
+  assert.equal(lineName({ ...LABOR, part_number: 'X1' }, true), 'Repair labor — washer');
   assert.equal(lineSub(LABOR), '1.5 h × $120.00 / h');
   assert.equal(lineSub(PUMP), 'New · 1 × $145.00');
   assert.equal(lineSub({ ...PUMP, warranty: true, part_condition: 'rebuilt' }), 'Rebuilt · Warranty — no charge');
@@ -259,7 +262,7 @@ test('previewOf: the document as the PDF prints it', () => {
   assert.deepEqual(doc.service, { address: ['Same as bill to'], technician: 'Ivan Petrov' });
   assert.deepEqual(doc.appliances, ['Washer · Samsung · Model WF45R6100AW · Serial Y3K5B9A00456']);
   assert.deepEqual(doc.groups.map((g) => g.title), ['Service call & labor', 'Parts', 'Credits & discounts']);
-  assert.deepEqual(doc.groups[1].rows[0], { key: 'l12', name: 'Drain pump', tag: 'New', sub: 'Part # DC31-00178A · 1 × $145.00', amount: '$145.00', deduction: false });
+  assert.deepEqual(doc.groups[1].rows[0], { key: 'l12', name: 'Drain pump', tag: 'New', sub: '1 × $145.00', amount: '$145.00', deduction: false });
   assert.deepEqual(doc.totals.map((t) => [t.label, t.value]), [
     ['Subtotal', '$325.00'], ['Diagnostics credit', '−$95.00'], ['Sales tax · Queens County, NY (8.875%)', '$20.41'],
   ]);
@@ -275,6 +278,19 @@ test('previewOf: the document as the PDF prints it', () => {
   assert.deepEqual(previewOf({ ...BILL, tax_off: true, tax_rate: null, tax_name: null, tax_cents: 0 }, null, '2026-11-11').totals.at(-1), { label: 'Sales tax · not charged', value: '$0.00' });
   assert.equal(dateText('2026-01-05'), 'Jan 5, 2026');
   assert.deepEqual(visitDates(null), []);
+});
+
+test('part numbers are the office\'s: on the bill and «What the customer gets» only when the server says yes', () => {
+  const look = (bill) => [sectionsOf(bill, 2).materials[0].name, previewOf(bill, VISIT, '2026-11-11').groups[1].rows[0].sub];
+  const hidden = ['Drain pump', '1 × $145.00'];
+  // off, not said (an older server, a kept answer), not a plain true
+  for (const value of [false, undefined, null, 'true', 1]) assert.deepEqual(look({ ...BILL, show_part_numbers: value }), hidden, String(value));
+  assert.deepEqual(look({ ...BILL, show_part_numbers: true }), ['Drain pump · DC31-00178A', 'Part # DC31-00178A · 1 × $145.00']);
+  // an issued bill as its PDF printed
+  assert.deepEqual(look({ ...BILL, status: 'issued', show_part_numbers: false }), hidden);
+  assert.equal(look({ ...BILL, status: 'issued', show_part_numbers: true })[0], 'Drain pump · DC31-00178A');
+  // nowhere in the document
+  assert.ok(!JSON.stringify(previewOf({ ...BILL, show_part_numbers: false }, VISIT, '2026-11-11')).includes('DC31'));
 });
 
 test('billError: the server\'s no in words', () => {
