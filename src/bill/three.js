@@ -102,6 +102,9 @@ export const threeOffersNext = (three) => !!three && (three.kind === 'nobill' ||
 // The bill's row over the three (d0, d1, d3, d7): title and line (VoiceOver, older screens), and
 // the calm row's parts (design-mockups/app-calm p2): head — the small caps over it ('Bill',
 // 'Bill NY-1048'), amount — the sum in bold or null, text — the grey words beside it
+// «Change» on a draft only when there is something to change: the server says no to all three on a
+// draft an installation only carries (the sale's bill nobody made final, be#353) — the row opens it then
+const changes = (bill) => bill.can_edit_lines !== false || bill.can_change_tax === true || bill.can_request_deposit === true;
 export function billRow(known, { issueOff = false } = {}) {
   const status = known ? known.status : 'loading';
   const bill = known ? known.bill : null;
@@ -114,7 +117,7 @@ export function billRow(known, { issueOff = false } = {}) {
     return row(`Bill ${label} · ${usd(bill.total_cents)}`, 'Final · the office can correct it', false, `Bill ${label}`, usd(bill.total_cents));
   }
   if (issueOff) return row('Bill', 'The office makes it final', false);
-  if (status === 'draft' && bill) return row(`Bill · ${usd(bill.total_cents)}`, linesLine(bill), true, 'Bill', usd(bill.total_cents));
+  if (status === 'draft' && bill) return row(`Bill · ${usd(bill.total_cents)}`, linesLine(bill), changes(bill), 'Bill', usd(bill.total_cents));
   return row('Bill', 'Nothing to charge for yet', true);
 }
 

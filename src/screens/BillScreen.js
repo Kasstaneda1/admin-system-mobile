@@ -36,12 +36,12 @@ import { AddRow, Box, Foot, LineRow, MainButton, PlainButton, SectionHead, TopBa
 import { PriceBookSheet } from '../bill/PriceBookSheet';
 import { TaxSection, TaxSheet } from '../bill/TaxParts';
 import { taxPick, taxRefusal, taxSection } from '../bill/tax';
-import { billDiagnosis, diagnosisOf } from '../diagnosis/model';
+import { billDiagnosis, diagnosisOf, readOnlyDiagnosis } from '../diagnosis/model';
 import { DiagnosisBody, DiagnosisHead, DiagnosisSheet } from '../diagnosis/parts';
 import { useDiagnosis } from '../diagnosis/useDiagnosis';
 import { billView } from '../perms/model';
 import { canApprove } from '../approve/model';
-import { POLL_MS, depositOf, requestBody, requestError, sheetOf } from '../bill/deposit';
+import { POLL_MS, depositOf, ownBill, requestBody, requestError, sheetOf } from '../bill/deposit';
 import { DepositRows, DepositSheet } from '../bill/DepositParts';
 
 export default function BillScreen({ route, navigation }) {
@@ -203,7 +203,7 @@ export default function BillScreen({ route, navigation }) {
     onAnswer: ({ diagnosis }) => { if (diagnosis) setBill((b) => (b ? { ...b, diagnosis } : b)); },
     onGone: () => leave('This visit was changed by the office'),
   });
-  const diagBlock = billDiagnosis(bill);
+  const diagBlock = ownBill(bill, id) ? billDiagnosis(bill) : readOnlyDiagnosis(billDiagnosis(bill));
 
   const openLine = (line) => navigation.navigate('BillLine', { id, mode: 'edit', line, tax: { rate: bill.tax_rate, name: bill.tax_name, off: bill.tax_off === true } });
 
