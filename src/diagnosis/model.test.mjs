@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   DIAGNOSIS_MAX, DIAGNOSIS_HINT, LOCKED_HINT, diagnosisOf, canWriteDiagnosis, whenText, diagnosisBlock, diagnosisToSend,
   diagnosisReady, diagnosisRequest, diagnosisBody, diagnosisError, conflictOf, finishAsksDiagnosis, finishDiagnosisChanged,
-  billDiagnosis, previewDiagnosis,
+  billDiagnosis, previewDiagnosis, readOnlyDiagnosis,
 } from './model.js';
 
 const TEXT = 'Compressor start relay failed; fridge not cooling.';
@@ -228,4 +228,13 @@ test('finishNeedsDiagnosis and finishWaitsForDiagnosis: «required», Finish wai
   assert.equal(finishWaitsForDiagnosis(repair, 'diagnostics_only', ''), false);   // asked, not required
   assert.equal(finishWaitsForDiagnosis(repair, 'done', ''), false);
   assert.equal(DIAGNOSIS_REQUIRED_HINT, 'Write what you found — it is printed on the bill, and the office prices the estimate from it.');
+});
+
+test('readOnlyDiagnosis: the diagnosis of another visit\'s draft is shown, not edited (be#353)', () => {
+  const block = billDiagnosis({ status: 'draft', diagnosis: D() });
+  assert.equal(block.button, 'Edit');
+  const read = readOnlyDiagnosis(block);
+  assert.deepEqual([read.text, read.addenda, read.mode, read.opens, read.button, read.hint], [block.text, block.addenda, null, null, null, null]);
+  assert.equal(readOnlyDiagnosis(billDiagnosis({ status: 'draft', diagnosis: D({ text: null }) })).button, null);
+  assert.equal(readOnlyDiagnosis(null), null);
 });
