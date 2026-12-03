@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   nyOffsetMinutes, nyWall, momentWall, parseWall, addDays, weekOf, dayLabel, weekdayLetter, dayOfMonth,
-  clock, clockAmPm, windowText, windowLines, durationText, greeting, firstName, shortName, planOf, visitDay, stateOf, kindText, areaOf, tagOf,
+  clock, clockAmPm, windowText, windowLines, windowSize, durationText, greeting, firstName, shortName, planOf, visitDay, stateOf, kindText, areaOf, tagOf,
   buildDay, listItems, stripOf, headerLine, weekCounts, nextBusyDay, offerText, emptyText, keepWeek, keptWeek, offlineText, failedText,
   skewOf, nowWall, addressLine, directionsLinks, telLink, MAX_WEEKS_KEPT, DAY_START, DAY_END, isLogged, movedToText, loggedTag,
   whatOf, moneyOf, metaOf, soldOf, dollars, kindVisitText, resultWord,
@@ -338,6 +338,13 @@ test('free time says AM and PM: on one side once, across noon on both (the owner
   const closedEarly = visit({ id: 72, w0: '09:00', w1: '13:00', p: '09:00', status: 'completed', outcome: 'done' });
   const after = visit({ id: 73, w0: '14:00', w1: '17:00', p: '14:00' });
   assert.deepEqual(buildDay([closedEarly, after], TUE, NOW).gaps.map((g) => [g.afterId, g.text]), [[72, 'Free 11:20 AM–2 PM · 2h 40m']]);
+});
+
+test('windowSize: every line of a window fits the column without shrinking by itself', () => {
+  assert.deepEqual(['12–2 PM', '10–12 PM', '12:30 PM', '10:30 AM–'].map(windowSize), [15, 14, 14, 13]);
+  // a long window of one half of the day breaks after the dash too
+  assert.deepEqual(windowLines('9:30–12:30 PM'), ['9:30–', '12:30 PM']);
+  assert.deepEqual(windowLines('10–12 PM'), ['10–12 PM']);
 });
 
 test('windowLines: AM/PM windows break after the dash, short ones stay in one line', () => {

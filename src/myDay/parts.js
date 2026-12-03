@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
 import Icon from './Icon';
-import { dayOfMonth, weekdayLetter, windowLines } from './model';
+import { dayOfMonth, weekdayLetter, windowLines, windowSize } from './model';
 import { FRESH_TEXT, markLabel, tabLabel } from './fresh';
 import { useUnread } from '../estimate/unread';
 import { refreshBell, useBellCount } from '../bell/store';
@@ -101,12 +101,11 @@ export function DayRow({ row, fresh = null, onDirections, onCall, onPress }) {
   const address = [row.visit.address_line, unit, row.visit.city].filter(Boolean).join(', ');
   const left = (
     <View style={styles.left}>
-      {windowLines(row.window).map((line, i, lines) => (
-        <Text key={i} style={[styles.window, (closed || grey) && styles.quiet, grey && styles.struck]}
-          numberOfLines={1} adjustsFontSizeToFit minimumFontScale={lines.length > 1 ? 0.7 : 0.8}>{line}</Text>
+      {windowLines(row.window).map((line, i) => (
+        <Text key={i} style={[styles.window, { fontSize: windowSize(line) }, (closed || grey) && styles.quiet, grey && styles.struck]}>{line}</Text>
       ))}
       {open ? <Text style={styles.nextWord} accessibilityLabel={row.current ? 'Now' : 'Next'}>{row.current ? 'NOW' : 'NEXT'}</Text> : null}
-      {row.under ? <Text style={styles.under} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{row.under}</Text> : null}
+      {row.under ? <Text style={styles.under}>{row.under}</Text> : null}
       {fresh ? <FreshMark kind={fresh} /> : null}
     </View>
   );
