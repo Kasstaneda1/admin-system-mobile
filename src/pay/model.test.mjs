@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   METHODS, OTHER_CHOICES, PART_REASONS, VOID_REASONS, amountOf, canPay, chargeOf, chipOf, chosenMethod, countWord, dueOf, historyOf, holderLine, inHand,
-  laterReasonGiven, methodWord, minutesLeft, moneyCents, numbersOf, paidAt, payError, payTile, paymentBody, recordedLine, shortPerson, stageOf,
+  laterReasonGiven, methodWord, minutesLeft, moneyCents, numbersFit, numbersOf, paidAt, payError, payTile, paymentBody, recordedLine, shortPerson, stageOf,
   tipButtons, tipForChoices, tipForLine, tipParts, voidBody, tipPresetsOf, paymentInstructionsOf, helperIdOf, SPLIT_WITH_HELPER,
 } from './model.js';
 
@@ -273,4 +273,19 @@ test('a check with no number: asked once (QA 25.11), not a ban; cash and a numbe
   assert.equal(askCheckNumber('check', '1042'), false);
   assert.equal(askCheckNumber('cash', ''), false);
   assert.equal(NO_CHECK_NUMBER.go, 'Record without a number');
+});
+
+test('numbersFit: the amounts stay whole in three columns and in four (a deposit and a payment, QA 2026-12-03)', () => {
+  const fit = (total, deposit, paid) => {
+    const rows = numbersOf({ total_cents: total, deposits_applied_cents: deposit, paid_cents: paid, balance_cents: total - deposit - paid });
+    const { pad, size } = numbersFit(rows);
+    // the widest amount, 0.59 of the size a character, inside its column on the narrowest iPhone
+    const widest = Math.max(...rows.map((r) => r.value.length)) * size * 0.59;
+    assert.ok(widest <= 343 / rows.length - 2 * pad, `${rows.map((r) => r.value).join(' ')}: ${widest}`);
+    return [rows.length, size];
+  };
+  assert.deepEqual(fit(42461, 0, 0), [3, 20]);
+  assert.deepEqual(fit(142461, 0, 0), [3, 16]);
+  assert.deepEqual(fit(60000, 10000, 20000), [4, 14]);
+  assert.deepEqual(fit(423456, 123456, 123456), [4, 11]);
 });
