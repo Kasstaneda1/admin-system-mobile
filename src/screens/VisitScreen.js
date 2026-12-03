@@ -69,7 +69,7 @@ import { Box } from '../bill/parts';
 import { approveError, approveTile, approveTileAfterIssue, canApprove } from '../approve/model';
 import { payTile } from '../pay/model';
 import { VISIT_HINT, depositRow, noDepositYet } from '../deposit/model';
-import { PAID_HINT, POLL_MS, TAKE_HINT, carriedOf, depositOf, requestBody, requestError, sheetOf, takeLabel } from '../bill/deposit';
+import { PAID_HINT, POLL_MS, TAKE_HINT, carriedOf, depositOf, ownFinal, requestBody, requestError, sheetOf, takeLabel } from '../bill/deposit';
 import { DepositBill, DepositSheet } from '../bill/DepositParts';
 import { approvals } from '../approve/store';
 import { acks } from '../ack/store';
@@ -630,9 +630,9 @@ export default function VisitScreen({ route, navigation }) {
 
   // the undo counts down by the minute
   const nowMs = tick + skew.current;
-  // the bill is final already (one of the three went before Finish): no Deposit taken, no No access,
+  // the visit's own bill is final already (one of the three went before Finish): no Deposit taken, no No access,
   // no undo of the Finish (the Architect, T3; the server checks it too once IB-BE is in)
-  const billFinal = !!known && known.status === 'issued';
+  const billFinal = ownFinal(known, id);
   // «How did it end?»: the choices in the sheet's order, the server's first marked — or the one
   // marked before «Take a deposit», while it is still offered
   const finishChoicesNow = shown ? finishChoices(shown.visit, { billFinal }) : [];

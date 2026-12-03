@@ -26,6 +26,11 @@ export function ownBill(bill, visitId) {
   if (!bill || visitId === null || visitId === undefined || bill.visit_id === null || bill.visit_id === undefined) return true;
   return Number(bill.visit_id) === Number(visitId);
 }
+// The visit's own bill is final (known: what the visit screen knows of GET …/bill): no «No access»,
+// no undo of the Finish — the server refuses them (myDay/actions.js barOf billFinal). An installation
+// carrying the sold bill is not it: nobody home, the visit closes as no access and the sale stands
+// (schedule check № 3, be#352)
+export const ownFinal = (known, visitId) => !!known && known.status === 'issued' && ownBill(known.bill, visitId);
 const livePayments = (bill) => (Array.isArray(bill.payments) ? bill.payments : []).filter((p) => p && p.kind === 'payment' && !p.voided_at);
 // What came in on the bill: the server's paid_cents, else its live payments
 export function paidOf(bill) {
