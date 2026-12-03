@@ -18,6 +18,7 @@ import { billFirst, canBill, usd } from '../bill/model.js';
 import { moneyError, parseMoney } from '../utils/money.js';
 import { clockAmPm as clock, firstName, momentWall } from '../myDay/model.js';
 import { monthDay } from '../myDay/visit.js';
+import { fitSize } from '../utils/fitSize.js';
 
 // ---------- who takes the money ----------
 // The main technician of a visit of the new schedule, as the bill (a helper takes none)
@@ -142,6 +143,16 @@ export function numbersOf(bill) {
     deposit > 0 && paid === 0 ? null : { key: 'paid', label: 'Paid', value: usd(paid) },
     { key: 'due', label: 'Due', value: usd(Math.max(0, due)), due: due > 0 },
   ].filter(Boolean);
+}
+// How that card is drawn: { lines, size, scale } — one size for all its amounts, each whole on one line.
+// Four amounts (a deposit and a payment) go two by two: in one row they broke («$600.» and «00», QA
+// 2026-12-03) or were smaller than their labels. scale — how far a large iPhone font may grow them
+export function numbersFit(rows) {
+  const four = rows.length > 3;
+  const lines = four ? [rows.slice(0, 2), rows.slice(2)] : [rows];
+  const scale = four ? 1.2 : 1;
+  const room = Math.floor(343 / lines[0].length) - 24; // the narrowest iPhone, 12 pt on each side
+  return { lines, scale, size: Math.min(...rows.map((r) => fitSize(r.value, 20, room / scale))) };
 }
 export const dueOf = (bill) => Math.max(0, Number.isFinite(bill.balance_cents) ? bill.balance_cents : (bill.total_cents || 0) - (bill.deposits_applied_cents || 0));
 // What the screen is about: none (no issued bill) · void · show (not given, nothing paid) ·
