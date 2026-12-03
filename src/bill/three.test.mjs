@@ -291,3 +291,15 @@ test('a carried bill (an installation of the sold job): Get paid on the whole ba
   const unpaid = { ...sold, balance_cents: 80000, payment_status: 'unpaid', payments: [], deposit_due_cents: 20000 };
   assert.equal(threeOf(ctx({ visit: visit({ id: 9 }), known: knownOf(unpaid) })).buttons[1].line, '$800.00');
 });
+
+test('the sale\'s draft an installation carries (be#353): no «Change», a press makes it final', () => {
+  const carried = draft({ visit_id: 13, can_edit_lines: false, can_change_tax: false, can_request_deposit: false });
+  const known = knownOf(carried);
+  const three = threeOf(ctx({ visit: visit({ id: 24, visit_kind: 'installation' }), known }));
+  assert.equal(three.row.change, false);
+  assert.deepEqual(['sign', 'pay', 'send'].map((key) => pressOf(three, key, known)), ['issue', 'issue', 'issue']);
+  // one thing to change is enough; an older server says nothing — as before
+  for (const own of [{ can_edit_lines: true }, { can_edit_lines: false, can_change_tax: true }, { can_edit_lines: false, can_request_deposit: true }, {}]) {
+    assert.equal(threeOf(ctx({ known: knownOf(draft(own)) })).row.change, true, JSON.stringify(own));
+  }
+});

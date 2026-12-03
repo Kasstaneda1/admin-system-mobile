@@ -911,7 +911,7 @@ export default function VisitScreen({ route, navigation }) {
         <DepositBill bill={known.bill} dep={dep} closed={closedNow} onChange={openBill} onOpen={openBill}
           onDeposit={blocked ? null : openDepositSheet} />
       ) : (
-        <BillRow row={three.row} note={notPaid} onChange={openBill} onOpen={known && known.status === 'issued' ? openBill : null} />
+        <BillRow row={three.row} note={notPaid} onChange={openBill} onOpen={known && (known.status === 'issued' || (known.status === 'draft' && !three.row.change)) ? openBill : null} />
       )}
     </View>
   ) : null;
