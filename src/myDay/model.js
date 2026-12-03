@@ -311,6 +311,19 @@ export function moneyOf(visit) {
   if (settled && Number.isFinite(m.total_cents) && m.total_cents > 0) return { text: `Paid ${dollars(m.total_cents)}` };
   return null;
 }
+// A visit closed as «deposit» (sold on site, the rest is paid at the installation): its whole line,
+// in the board's words (board/model.js depositMoneyOf) — the rest is expected, not a debt, so never
+// «$400.00 due» in amber: 'Deposit paid $200.00' · '$400.00 left'. Amber only when someone has to ask
+// for the money: asked and not paid, or nothing paid at all. Paid is total − balance (a job deposit the
+// bill took counts in). null — another result, paid in full or no money in the answer: the usual words.
+export function soldOf(visit) {
+  const m = visit && visit.outcome === 'deposit' ? visit.bill_money : null;
+  if (!m || !Number.isFinite(m.total_cents) || !Number.isFinite(m.balance_cents) || m.balance_cents <= 0) return null;
+  const paid = m.total_cents - m.balance_cents;
+  if (paid > 0) return [{ text: `Deposit paid ${dollars(paid)}` }, { text: `${dollars(m.balance_cents)} left` }];
+  if (m.deposit_due_cents > 0) return [{ text: `Deposit ${dollars(m.deposit_due_cents)} waiting`, due: true }];
+  return [{ text: `Sold ${dollars(m.total_cents)}` }, { text: 'nothing paid', due: true }];
+}
 // The quoted fee of a visit ahead: '$95 fee' (the server leaves it null to whoever does not take
 // payments); a recall has none
 function feeText(visit) {
@@ -327,7 +340,7 @@ export function metaOf(row, plan) {
   let parts;
   if (row.logged) parts = [plain(kindVisitText(v)), plain(row.tag && row.tag.text)];
   else if (row.state === 'moved') parts = [plain(kindVisitText(v)), plain('Rescheduled')];
-  else if (row.state === 'closed') parts = [plain(resultWord(v)), moneyOf(v)];
+  else if (row.state === 'closed') parts = soldOf(v) || [plain(resultWord(v)), moneyOf(v)];
   else if (row.current || row.next) {
     let when = null;
     if (row.state === 'onway') {
