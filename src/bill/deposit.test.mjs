@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carriedOf, carriedPaidLine, depositOf, dueTyped, paidLineOf, payDeposit, requestBody, requestError, restLine, sheetOf, takeLabel } from './deposit.js';
+import { carriedOf, carriedPaidLine, depositOf, dueTyped, ownFinal, paidLineOf, payDeposit, requestBody, requestError, restLine, sheetOf, takeLabel } from './deposit.js';
+import { barOf } from '../myDay/actions.js';
 
 // The README's example: $450.74, a deposit of $200.00 cash at 1:52 PM, $250.74 left
 const draft = (o = {}) => ({ status: 'draft', total_cents: 45074, deposits_applied_cents: 0, balance_cents: 45074, paid_cents: 0, payments: [],
@@ -199,4 +200,19 @@ test('carriedPaidLine: one live payment — its method and day; more — how man
   assert.equal(carriedPaidLine(sold({ payments: [] })), 'Paid');
   // the day of a payment late in the New York evening is its New York day
   assert.equal(carriedPaidLine(sold({ payments: [{ ...cash, received_at: '2026-11-27T02:40:00.000Z' }] })), 'Paid · cash Nov 26');
+});
+
+test('ownFinal: only the visit\'s own final bill takes «No access» away (schedule check № 3)', () => {
+  const issued = (visit_id) => ({ status: 'issued', bill: { id: 4, visit_id, status: 'issued' } });
+  assert.equal(ownFinal(issued(13), 13), true, 'the visit of the sale');
+  assert.equal(ownFinal(issued('13'), 13), true, 'the ids as strings still match');
+  assert.equal(ownFinal(issued(13), 24), false, 'the installation carries the sale\'s bill');
+  assert.equal(ownFinal(issued(null), 24), true, 'whose bill is not said: as before');
+  assert.equal(ownFinal({ status: 'issued', bill: null }, 24), true);
+  for (const known of [null, { status: 'draft', bill: { visit_id: 24 } }, { status: 'unknown', bill: null }]) assert.equal(ownFinal(known, 24), false);
+  // the bar of the installation, nobody home: the server's actions decide
+  const now = Date.parse('2026-12-02T16:20:00Z');
+  const visit = { id: 24, job_id: 8, role: 'main', status: 'scheduled', visit_kind: 'installation', actions: ['omw', 'finish', 'no_access'], finish_outcomes: ['installation'] };
+  assert.equal(barOf(visit, now, { billFinal: ownFinal(issued(13), 24) }).noAccess, true);
+  assert.equal(barOf(visit, now, { billFinal: ownFinal(issued(24), 24) }).noAccess, false);
 });
