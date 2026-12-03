@@ -300,10 +300,14 @@ export function dollars(cents) {
   const abs = Math.abs(Math.round(cents));
   return `${cents < 0 ? '-' : ''}$${thousands(Math.floor(abs / 100))}.${String(abs % 100).padStart(2, '0')}`;
 }
+// A visit without work (nobody home, the customer moved it) has no money in its line: on a sold job the
+// server answers the sale's bill, and its rest is for the next installation, not a debt of this visit.
+const NO_WORK = ['no_access', 'client_rescheduled'];
 // The money of a closed visit (bill_money of the day's answer: the last issued bill, only to the
 // main technician who takes payments; null — nothing): { text: 'Paid $95.00' } or
 // { text: '$95.00 due', due: true }; null when there is nothing to say
 export function moneyOf(visit) {
+  if (visit && NO_WORK.includes(visit.outcome)) return null;
   const m = visit && visit.bill_money;
   if (!m || typeof m !== 'object') return null;
   if (Number.isFinite(m.balance_cents) && m.balance_cents > 0) return { text: `${dollars(m.balance_cents)} due`, due: true };
