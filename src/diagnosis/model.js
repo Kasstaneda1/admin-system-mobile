@@ -321,6 +321,10 @@ export function billDiagnosis(bill, today) {
   };
 }
 
+// The same block to read only: a draft an installation only carries (be#353) prints the diagnosis of the
+// visit of the sale — written here it would go to the installation's own and never reach the bill
+export const readOnlyDiagnosis = (block) => block && { ...block, mode: null, opens: null, button: null, hint: null };
+
 // What the PDF prints (backend billPdf.js, the Designer's sheet): the text; '— Ivan Petrov,
 // Nov 18, 2026' (the bill's technician and the visit's day); each addition 'Added by Ivan
 // Petrov, Nov 18, 2026, 4:12 PM ET: …'. A draft prints the visit's diagnosis as it is now, an
