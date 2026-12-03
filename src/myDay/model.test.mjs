@@ -134,7 +134,7 @@ test('the design day: 5 visits, 2 done, on the way to Patel, next 1:30 PM', () =
   assert.equal(day.isToday, true);
   assert.deepEqual(day.rows.map((r) => r.n), [1, 2, 3, 4, 5]);
   assert.deepEqual(day.rows.map((r) => r.client), ['Rossi A.', 'Kowalski M.', 'Patel S.', 'Nguyen T.', 'Chen W.']);
-  assert.deepEqual(day.summary, { big: '5 visits', small: '2 done · next at 1:30 PM' });
+  assert.deepEqual(day.summary, { big: '5 visits', small: '2 done · next 1:30 PM' });
   assert.equal(day.current.client, 'Patel S.');
   assert.equal(day.next.client, 'Nguyen T.');
   assert.equal(day.rows[2].current, true);
@@ -167,7 +167,7 @@ test('the busy day: 7 visits, on site at Patel, the free time at the end', () =>
   ];
   const day = buildDay(vs, TUE, NOW);
   assert.equal(day.count, 7);
-  assert.deepEqual(day.summary, { big: '7 visits', small: '2 done · next at 12:15 PM' });
+  assert.deepEqual(day.summary, { big: '7 visits', small: '2 done · next 12:15 PM' });
   assert.equal(day.current.id, 13);
   assert.equal(day.current.tag.text, 'On site');
   // the windows cover the day to 7 PM: nothing is free
@@ -217,7 +217,7 @@ test('nobody on the way: the next visit is marked NEXT, today only', () => {
   assert.equal(day.current, null);
   assert.equal(day.next.id, 32);
   assert.equal(day.rows[1].next, true);
-  assert.deepEqual(day.summary, { big: '3 visits', small: '1 done · next at 11:00 AM' });
+  assert.deepEqual(day.summary, { big: '3 visits', small: '1 done · next 11:00 AM' });
   // the next one says when to arrive (the plan) beside its kind
   assert.deepEqual(day.rows[1].meta.map((m) => m.text), ['Repair', 'arrive ~11:00']);
   // the windows 11–2 and 1–4 leave no free time (12–2 was not free: the customer waits till 2)
@@ -285,7 +285,7 @@ test('old tasks with the old statuses: after the work closed, rescheduled moved 
   assert.deepEqual(day.rows.map((r) => r.tag && r.tag.text), ['Paid', 'Rescheduled', null, 'Invoiced']);
   assert.equal(day.rows[1].under, 'Moved');
   assert.deepEqual(day.rows.map((r) => r.meta.map((m) => m.text).join(' · ')), ['Paid', 'Old task · Rescheduled', 'Repair · arrive ~12:00', 'Invoiced']);
-  assert.deepEqual(day.summary, { big: '3 visits', small: '2 done · next at 12:00 PM' });
+  assert.deepEqual(day.summary, { big: '3 visits', small: '2 done · next 12:00 PM' });
   assert.deepEqual(day.live.map((r) => r.id), [81, 83, 84]);
   assert.deepEqual(stripOf(day, NOW).items.map((i) => [i.id, i.kind]), [[81, 'done'], [83, 'here'], [84, 'done']]);
   assert.equal(weekCounts(vs, weekOf(TUE), NOW)[TUE], 3);
@@ -433,7 +433,7 @@ test('the day log: a visit the office moved stays a grey row in its place, not c
   // not counted, not done, not next, not in the strip, no free time of its own
   assert.equal(day.count, 2);
   assert.equal(day.done, 1);
-  assert.deepEqual(day.summary, { big: '2 visits', small: '1 done · next at 1:30 PM' });
+  assert.deepEqual(day.summary, { big: '2 visits', small: '1 done · next 1:30 PM' });
   assert.equal(day.next.id, 93);
   assert.deepEqual(day.live.map((r) => r.id), [91, 93]);
   assert.deepEqual(stripOf(day, NOW).items.map((i) => [i.id, i.kind]), [[91, 'done'], [93, 'here']]);
@@ -476,7 +476,7 @@ test('the day log: grey whatever the status now; reassigned, cancelled, customer
   assert.equal(day.next.id, 107);
   assert.equal(day.rows[1].current, false);
   assert.deepEqual([day.count, day.done], [1, 0]);
-  assert.deepEqual(day.summary, { big: '1 visit', small: 'next at 4:00 PM' });
+  assert.deepEqual(day.summary, { big: '1 visit', small: 'next 4:00 PM' });
 });
 
 test('the day log on a past day, and the same visit twice in a week', () => {
@@ -634,7 +634,7 @@ test('the calm row: where, what is broken, the money (design-mockups/app-calm p1
       appliances: [app('Dishwasher'), app('Range')], description: '  \n not draining', service_call_fee_quoted_cents: 12550 },
   ];
   const day = buildDay(vs, WED, now);
-  assert.deepEqual(day.summary, { big: '4 visits', small: '2 done · next at 1:00 PM' });
+  assert.deepEqual(day.summary, { big: '4 visits', small: '2 done · next 1:00 PM' });
   assert.deepEqual(day.rows.map((r) => [r.clientFull, r.window, r.under]), [
     ['Maria Gonzalez', '9–12', 'Done 9:52'], ['David Cohen', '10–1', 'Done 11:40'], ['Priya Raman', '12–3 PM', ''], ['Kevin O’Brien', '4–7 PM', ''],
   ]);
@@ -716,4 +716,13 @@ test('the calm row: money, fee, what — what the server may leave out', () => {
   assert.deepEqual(next({ fee: null }), ['Repair', 'arrive ~10:15']);
   // on site: the state in place of «arrive»
   assert.deepEqual(next({ status: 'in_progress' }), ['Repair', 'On site']);
+});
+
+test('the head of the day fits beside Route: «next 1:30 PM», ten visits and more — «next 1:30» (QA Q8)', () => {
+  const day = (count) => buildDay(Array.from({ length: count }, (_, i) => ({
+    id: i + 1, job_id: i + 1, role: 'main', legacy: false, status: i ? 'scheduled' : 'completed', outcome: i ? null : 'done', visit_kind: 'repair',
+    scheduled_start: `${TUE} 13:00:00`, scheduled_end: `${TUE} 16:00:00`, planned_start: `${TUE} 13:30:00`, duration_minutes: 60, client_name: 'Test Customer',
+  })), TUE, NOW).summary;
+  assert.deepEqual(day(9), { big: '9 visits', small: '1 done · next 1:30 PM' });
+  assert.deepEqual(day(10), { big: '10 visits', small: '1 done · next 1:30' });
 });

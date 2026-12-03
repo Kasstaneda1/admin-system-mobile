@@ -494,10 +494,12 @@ export function buildDay(visits, date, now) {
   const done = rows.filter((r) => r.state === 'closed').length;
   const count = rows.length;
   const visitsWord = `${count} visit${count === 1 ? '' : 's'}`;
+  // «next 10:00 AM», not «next at»: it was cut beside Route; ten visits and more — without AM (QA Q8)
+  const nextAt = nextRow ? `next ${(count > 9 || done > 9 ? clock(nextRow.start) : clockAmPm(nextRow.start))}` : null;
   let summary;
   if (!count) summary = { big: 'No visits', small: '' };
   else if (isToday) {
-    summary = { big: visitsWord, small: [done ? `${done} done` : null, nextRow ? `next at ${clockAmPm(nextRow.start)}` : null].filter(Boolean).join(' · ') };
+    summary = { big: visitsWord, small: [done ? `${done} done` : null, nextAt].filter(Boolean).join(' · ') };
   } else if (isPast) {
     summary = { big: visitsWord, small: done ? `${done} done` : '' };
   } else {
