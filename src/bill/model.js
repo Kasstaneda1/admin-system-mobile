@@ -73,10 +73,15 @@ function perUnit(unit) {
   if (!u || /^each$/i.test(u)) return '';
   return isHour(u) ? ' / h' : ` / ${u}`;
 }
-// What the line is called: a part with its number 'Drain pump · DC31-00178A'
-export function lineName(line) {
+// Do the customers of this bill see part numbers (backend PN-BE1: the bill's own choice, else the
+// company's «Show part numbers to customers»; an issued bill — as its PDF printed)? Only a plain yes:
+// the number is the office's, and the technician shows the bill to the customer on the phone
+export const showsPartNumbers = (bill) => !!bill && bill.show_part_numbers === true;
+// What the line is called: 'Drain pump'; with its number 'Drain pump · DC31-00178A' only when the
+// customers see numbers
+export function lineName(line, numbers = false) {
   const name = (typeof line.name === 'string' && line.name.trim()) || KIND_WORDS[line.kind] || 'Line';
-  return line.kind === 'part' && line.part_number ? `${name} · ${line.part_number}` : name;
+  return numbers && line.kind === 'part' && line.part_number ? `${name} · ${line.part_number}` : name;
 }
 // The line under it: '1.5 h × $120.00 / h', 'New · 1 × $145.00', 'Warranty — no charge', '10% off the charges'.
 // The unit is the price book item's (the owner: no company is bound to hours — SEMIX charges a
@@ -128,10 +133,11 @@ export function changedText(line, userId) {
 // canEdit: may this technician change the lines (src/perms editsLines: the server's
 // can_edit_lines; an older server — a draft). No amount from the server — no amount (null).
 export function sectionsOf(bill, userId = null, canEdit = bill.status === 'draft') {
+  const numbers = showsPartNumbers(bill);
   const row = (line) => ({
     key: `l${line.id}`,
     line,
-    name: lineName(line),
+    name: lineName(line, numbers),
     sub: lineSub(line),
     amount: Number.isFinite(line.amount_cents) ? usd(line.amount_cents) : null,
     deduction: DEDUCTION_KINDS.includes(line.kind),
@@ -489,7 +495,7 @@ export function previewOf(bill, visit, today) {
       key: `l${l.id}`,
       name: l.name || KIND_WORDS[l.kind],
       tag: l.kind === 'part' ? CONDITIONS[l.part_condition] || null : null,
-      sub: previewSub(l),
+      sub: previewSub(l, showsPartNumbers(bill)),
       amount: usd(l.amount_cents),
       deduction: DEDUCTION_KINDS.includes(l.kind),
     })),
@@ -523,9 +529,9 @@ export function previewOf(bill, visit, today) {
     warranty: typeof company.warranty_text === 'string' && company.warranty_text.trim() ? company.warranty_text.trim() : null,
   };
 }
-function previewSub(line) {
+function previewSub(line, numbers) {
   if (line.kind === 'part') {
-    return [line.part_number ? `Part # ${line.part_number}` : null, line.warranty ? 'Warranty — no charge' : `${qtyText(qtyMilli(line.quantity) || 1000)} × ${usd(line.unit_price_cents)}`].filter(Boolean).join(' · ');
+    return [numbers && line.part_number ? `Part # ${line.part_number}` : null, line.warranty ? 'Warranty — no charge' : `${qtyText(qtyMilli(line.quantity) || 1000)} × ${usd(line.unit_price_cents)}`].filter(Boolean).join(' · ');
   }
   if (line.kind === 'diagnostics_credit') return line.credit_bill_id ? 'Diagnostics paid on an earlier bill' : 'Diagnostics on this bill';
   if (line.kind === 'discount') return line.discount_percent ? `${percentText(line.discount_percent)} off` : '';
