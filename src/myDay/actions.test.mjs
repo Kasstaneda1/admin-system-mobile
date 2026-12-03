@@ -172,7 +172,7 @@ test('the bar, helper: their own On my way, its undo; the main technician closes
 });
 
 test('the bar, an old task and a cancelled visit: no buttons, a line says why', () => {
-  assert.deepEqual(barOf(visit({ legacy: true, job_id: null }), NOW), { primary: null, secondary: null, noAccess: false, undo: null, closed: null, line: 'Old task: change it in the old technician portal', empty: false });
+  assert.deepEqual(barOf(visit({ legacy: true, job_id: null }), NOW), { primary: null, secondary: null, noAccess: false, undo: null, closed: null, line: 'Old task: read only', empty: false });
   assert.equal(barOf(visit({ status: 'cancelled' }), NOW).line, 'The office cancelled this visit');
   assert.equal(barOf(visit(), NOW).empty, true, 'a closed job: the server allows nothing, nothing shows');
 });

@@ -209,7 +209,7 @@ export function barOf(visit, nowMs, { billFinal = false } = {}) {
 
   let line = null;
   let closed = null;
-  if (visit.legacy) line = 'Old task: change it in the old technician portal';
+  if (visit.legacy) line = 'Old task: read only';
   else if (state === 'cancelled') line = 'The office cancelled this visit';
   else if (state === 'closed') {
     if (!undo) {
