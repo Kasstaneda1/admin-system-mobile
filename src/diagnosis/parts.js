@@ -84,7 +84,7 @@ export function DiagnosisSheet({ visible, mode, text, current, sending, failure,
   const length = diagnosisLength(text);
   const title = adding ? 'Add to diagnosis' : mode === 'edit' ? 'Edit diagnosis' : 'Add diagnosis';
   return (
-    <Sheet visible={visible} onClose={sending ? () => {} : onClose} bottom={bottom} keyboard>
+    <Sheet visible={visible} onClose={onClose} bottom={bottom} keyboard>
       <ScrollView {...sight.list} contentContainerStyle={s.scrollBody}>
         <View style={s.sheetHead}>
           <Text style={s.title} accessibilityRole="header">{title}</Text>
@@ -144,8 +144,9 @@ export function DiagnosisSheet({ visible, mode, text, current, sending, failure,
           )}
         </TouchableOpacity>
       )}
-      <TouchableOpacity style={s.plain} onPress={onClose} disabled={!!sending} accessibilityRole="button">
-        <Text style={s.plainText}>Cancel</Text>
+      {/* a save may wait a minute for a silent server: the sheet closes, the save goes on */}
+      <TouchableOpacity style={s.plain} onPress={onClose} accessibilityRole="button">
+        <Text style={s.plainText}>{sending ? 'Close' : 'Cancel'}</Text>
       </TouchableOpacity>
     </Sheet>
   );

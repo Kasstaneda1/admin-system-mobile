@@ -29,6 +29,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
 import useLongField from '../utils/useLongField';
+import { keptWords } from '../session/typed';
+import useTyped from '../session/useTyped';
 import { useAuth } from '../session/AuthContext';
 import Icon from '../myDay/Icon';
 import { nowWall } from '../myDay/model';
@@ -40,7 +42,7 @@ import { newRequestId } from '../myDay/actions';
 import { SEEN_REST_MS, onScreen } from '../myDay/officeSeen';
 import {
   EMPTY_MESSAGES, MESSAGE_HINT, NOT_SENT, POLL_MS, SENDING, entriesOf, estimateError, estimateOf, followsEnd, headOf, landingOf, nearEnd,
-  lastCommentId, lastOtherKey, messageReady, messagesOf, newMessagesText, newSince,
+  lastCommentId, lastOtherKey, messageReady, messagesOf, newMessagesText, newSince, unsentOf,
 } from '../estimate/model';
 import { mentionsIn, insertMention, notNotifiedLine, peopleOf, pickerOf, queryAt, roleLine } from '../estimate/mentions';
 import { peopleMark, savePeople, savedPeople } from '../estimate/peopleStore';
@@ -81,6 +83,12 @@ export default function EstimateScreen({ route, navigation }) {
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [text, setText] = useState('');
+  // written, or just sent, when the session ended: back in the field (session/typed.js)
+  useTyped(`estimate:${id}`, () => unsentOf(text, pending, picked));
+  useEffect(() => {
+    const back = keptWords.take(`estimate:${id}`);
+    if (back) { setText(back.text); setPicked(back.picked); }
+  }, [id]);
   const [focused, setFocused] = useState(false);          // the field takes three lines while written in
   const [fresh, setFresh] = useState(0);                  // «N new messages ↓»
   const [lit, setLit] = useState(null);                   // a message key, or 'arrived'

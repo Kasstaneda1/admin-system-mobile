@@ -29,7 +29,8 @@ export default function useFieldInSight() {
   }, [place, stop]);
   return useMemo(() => ({
     list: {
-      ref,
+      // the sheet opens again: its list stands at the top, whatever it was scrolled to before
+      ref: (node) => { ref.current = node; if (node) { at.current.offset = 0; at.current.hand = false; } },
       style: { flexGrow: 0, flexShrink: 1 },
       keyboardShouldPersistTaps: 'handled',
       scrollEventThrottle: 16,

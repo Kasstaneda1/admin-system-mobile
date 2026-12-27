@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EMPTY_MESSAGES, SKEW_MS, followsEnd, nearEnd, lastCommentId, lastOtherKey, commentBody, commentMs, entriesOf, estimateError, estimateOf, headOf, landingOf,
-  messageReady, messageToSend, messagesOf, newEntry, newMessagesText, newSince, roleWord, sendFailure, settle,
+  messageReady, messageToSend, messagesOf, newEntry, newMessagesText, newSince, roleWord, sendFailure, settle, unsentOf,
   unreadCount, whatOf, withEntry, withState, withoutKeys,
 } from './model.js';
 
@@ -274,4 +274,13 @@ test('the list gets shorter: a short estimate just opened stays at the top, the 
   assert.equal(followsEnd(end, 380, { keyboard: true, last: 1000, hand: 'moves' }), false);
   assert.equal(followsEnd({ ...end, top: 400 }, 380, { keyboard: true, last: 1000, hand: 'moved' }), false);
   assert.equal(followsEnd(end, 380, { keyboard: true, last: 1000, hand: 'moved' }), true);
+});
+
+test('the session ends: what the server has not taken goes back into the field', () => {
+  assert.equal(unsentOf('  ', [], []), null);
+  assert.equal(unsentOf('', null, null), null);
+  assert.deepEqual(unsentOf('I can come on Monday', [], [{ user_id: 5, name: 'Dana Lee' }]), { text: 'I can come on Monday', picked: [{ user_id: 5, name: 'Dana Lee' }] });
+  // just sent, and a second one begun
+  assert.deepEqual(unsentOf('and on Tuesday', [{ text: '@Dana Lee I can come on Monday', mentions: [{ user_id: 5, name: 'Dana Lee' }], state: 'sending' }], [{ user_id: 5, name: 'Dana Lee' }, { user_id: 7, name: 'Office Test' }]),
+    { text: '@Dana Lee I can come on Monday\nand on Tuesday', picked: [{ user_id: 5, name: 'Dana Lee' }, { user_id: 7, name: 'Office Test' }] });
 });

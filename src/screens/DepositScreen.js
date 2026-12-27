@@ -20,6 +20,8 @@ import useLongField from '../utils/useLongField';
 import useFieldInSight from '../utils/useFieldInSight';
 import { depositAPI, myDayAPI, payAPI } from '../services/api';
 import { logError } from '../utils/logError';
+import { keptWords } from '../session/typed';
+import useTyped from '../session/useTyped';
 import Icon from '../myDay/Icon';
 import { Sheet } from '../myDay/visitBar';
 import { newRequestId } from '../myDay/actions';
@@ -118,7 +120,15 @@ export default function DepositScreen({ route, navigation }) {
   const [voidText, setVoidText] = useState('');
   const [voidBusy, setVoidBusy] = useState(false);
   const [voidFailed, setVoidFailed] = useState(null);
-  const openVoid = (row) => { setVoiding(row); setVoidChip(null); setVoidText(''); setVoidFailed(null); };
+  const openVoid = (row) => {
+    const back = keptWords.take(`void:${row.row.id}`);
+    setVoiding(row);
+    setVoidChip(back ? back.chip : null);
+    setVoidText(back ? back.text : '');
+    setVoidFailed(null);
+  };
+  const voidId = voiding ? voiding.row.id : null;
+  useTyped(`void:${voidId}`, () => (voidId !== null && voidText.trim() ? { chip: voidChip, text: voidText } : null));
   const doVoid = async () => {
     if (voidBusy || !voiding) return;
     const { body, error } = voidBody(voidChip, voidText);
@@ -232,7 +242,7 @@ export default function DepositScreen({ route, navigation }) {
                 <Pills items={VOID_REASONS.map((r) => ({ key: r, label: r, toggle: true }))} value={voidChip} onPick={setVoidChip} off={voidBusy} />
                 <TextInput style={[payStyles.input, payStyles.longInput, voidField]} onLayout={voidSight.field} value={voidText} onChangeText={setVoidText} multiline maxLength={400} placeholder="What happened"
                   placeholderTextColor={colors.fgMutedField} accessibilityLabel="Why it is voided" />
-                <Text style={payStyles.sheetSub}>It stays in the list crossed out. The office sees who voided it and why.</Text>
+                <Text style={payStyles.sheetSub}>Stays crossed out. The office sees who and why.</Text>
               </ScrollView>
               {voidFailed ? <Text style={payStyles.failed} accessibilityRole="alert">{voidFailed}</Text> : null}
               <TouchableOpacity style={[payStyles.danger, (!voidChip && !voidText.trim()) && payStyles.dangerOff]} onPress={doVoid}

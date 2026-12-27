@@ -559,3 +559,101 @@ test('authHeader: a refresh refused ends the session, no header', async () => {
   assert.equal(await w.session.authHeader(), null);
   assert.equal(await endOf(w), 'expired');
 });
+
+test('the end tells whose session it was (what they were writing is kept for them)', async () => {
+  const w = world({ accessLeftMs: -1000 });
+  await w.session.load();
+  w.server.refreshAnswer = { status: 401, data: { error: 'Invalid refresh token' } };
+  const user = w.store.kept.user;
+  let who = null;
+  w.session.onEnd((reason, ended) => { who = ended; });
+  w.api.get('/api/a');
+  assert.equal(await endOf(w), 'expired');
+  await tick(1);
+  assert.ok(user && user.id);
+  assert.equal(who.id, user.id);
+});
+
+// QA on #144: the keychain did not answer, and the app was never told that the session ended
+const slowClear = (w) => {
+  const { store } = w;
+  const plain = store.clear.bind(store);
+  const waiting = [];
+  store.clear = () => new Promise((resolve) => { waiting.push(async () => { await plain(); resolve(); }); });
+  return { waiting, async answer() { const next = waiting.shift(); await next(); await tick(5); } };
+};
+const NEW = { accessToken: 'new-access', refreshToken: 'new-refresh', user: { id: 7, username: 'tech.alex' } };
+
+for (const [reason, refused] of [['expired', { error: 'Invalid refresh token' }], ['blocked', { error: 'Account is deactivated' }]]) {
+  test(`the phone's store never answers the clearing: the app hears «${reason}» all the same`, async () => {
+    const w = world({ accessLeftMs: -1000 });
+    await w.session.load();
+    slowClear(w);
+    w.server.refreshAnswer = { status: 401, data: refused };
+    w.api.get('/api/a');
+    assert.equal(await endOf(w), reason);
+    assert.equal(w.session.signedIn, false);
+  });
+}
+
+test('the clearing comes after a new sign in: the new session stays on the phone', async () => {
+  const w = world({ accessLeftMs: -1000 });
+  await w.session.load();
+  const clearing = slowClear(w);
+  w.server.refreshAnswer = { status: 401, data: { error: 'Invalid refresh token' } };
+  w.api.get('/api/a');
+  await endOf(w);
+  await w.session.signIn(NEW);
+  await clearing.answer();
+  assert.equal(w.store.kept.access, 'new-access');
+  assert.equal(w.store.kept.refresh, 'new-refresh');
+  assert.equal(w.store.kept.user.id, 7);
+  assert.equal(w.session.signedIn, true);
+});
+
+test('the clearing comes after a new sign in that ended too: nothing stays on the phone', async () => {
+  const w = world({ accessLeftMs: -1000 });
+  await w.session.load();
+  const clearing = slowClear(w);
+  w.server.refreshAnswer = { status: 401, data: { error: 'Invalid refresh token' } };
+  w.api.get('/api/a');
+  await endOf(w);
+  await w.session.signIn(NEW);
+  const out = w.session.signOut();
+  await tick(5);
+  while (clearing.waiting.length) await clearing.answer();
+  await out;
+  assert.deepEqual(w.store.kept, { access: null, refresh: null, savedAt: null, user: null });
+});
+
+test('ended while the new session was being written back: cleared once more', async () => {
+  const w = world({ accessLeftMs: -1000 });
+  await w.session.load();
+  const clearing = slowClear(w);
+  w.server.refreshAnswer = { status: 401, data: { error: 'Invalid refresh token' } };
+  w.api.get('/api/a');
+  await endOf(w);
+  await w.session.signIn(NEW);
+  // the write back stops halfway, and Sign out clears before it lands
+  const write = w.store.writeTokens.bind(w.store);
+  let land;
+  w.store.writeTokens = (tokens) => new Promise((resolve) => { land = async () => { await write(tokens); resolve(); }; });
+  await clearing.answer();
+  const out = w.session.signOut();
+  await tick(5);
+  await clearing.answer();
+  await land();
+  await tick(5);
+  while (clearing.waiting.length) await clearing.answer();
+  await out;
+  assert.deepEqual(w.store.kept, { access: null, refresh: null, savedAt: null, user: null });
+});
+
+test('Sign out with a store that does not answer: the server still takes the token back', async () => {
+  const w = world();
+  await w.session.load();
+  slowClear(w);
+  w.session.signOut();
+  await tick(20);
+  assert.deepEqual(w.server.logouts, ['r0']);
+});

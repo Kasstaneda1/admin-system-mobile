@@ -43,10 +43,28 @@ export function createSession({ store, http, now = () => Date.now(), sleep = pau
   let inFlight = null;       // the one refresh every request waits for
   const endListeners = new Set();
 
+  // Everything kept goes from the phone. Nobody waits for it: the phone's keychain may answer
+  // late or not at all, and the app must show sign in anyway. Signed in again before it was done:
+  // the late clearing took the new session's tokens too, so they are written once more — until
+  // what is written is what the session is now.
+  async function wipe() {
+    await store.clear().catch(() => {});
+    let put = null;
+    let who = null;
+    while (!ended) {
+      if (put === tokens && who === user) return;
+      put = tokens;
+      who = user;
+      await store.writeTokens(put).catch(() => {});
+      await store.writeUser(who).catch(() => {});
+    }
+    if (put) await wipe(); // ended while they were being written back
+  }
+
   async function load() {
     const kept = await store.read();
     const start = startState({ ...kept, now: now() });
-    if (start.wipe) await store.clear();
+    if (start.wipe) wipe();
     if (!start.signedIn) {
       tokens = EMPTY;
       user = null;
@@ -75,16 +93,17 @@ export function createSession({ store, http, now = () => Date.now(), sleep = pau
     await store.writeUser(profile);
   }
 
-  // The session ends by the server's word: everything kept goes, the app shows sign in
-  async function end(reason) {
+  // The session ends by the server's word: the app shows sign in at once, everything kept goes
+  function end(reason) {
     if (ended) return;
     ended = true;
     generation += 1;
     inFlight = null;
     tokens = EMPTY;
+    const who = user;
     user = null;
-    await store.clear().catch(() => {});
-    for (const listener of endListeners) listener(reason);
+    wipe();
+    for (const listener of endListeners) listener(reason, who);
   }
 
   // Sign out: kept tokens go at once, then the server revokes the refresh token if it can be
@@ -111,9 +130,10 @@ export function createSession({ store, http, now = () => Date.now(), sleep = pau
     inFlight = null;
     tokens = EMPTY;
     user = null;
-    await store.clear().catch(() => {});
+    const wiped = wipe();
     if (refresh) await http.logout(refresh);
     if (first && first !== refresh) await http.logout(first);
+    await wiped;
   }
 
   async function doRefresh() {
@@ -141,7 +161,7 @@ export function createSession({ store, http, now = () => Date.now(), sleep = pau
       return { outcome: 'ok', access: tokens.access };
     }
     if (outcome === 'later') return { outcome: 'later' };
-    await end(outcome);
+    end(outcome);
     return { outcome: 'ended', reason: outcome };
   }
 
@@ -176,7 +196,7 @@ export function createSession({ store, http, now = () => Date.now(), sleep = pau
       if (!config || isAuthPath(config.url)) throw error;
       const kind = answerKind(error.response?.status, error.response?.data);
       if (kind === 'blocked') {
-        await end('blocked');
+        end('blocked');
         return silence();
       }
       if (kind !== 'refresh' || config._retried) throw error;

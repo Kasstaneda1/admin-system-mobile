@@ -201,6 +201,27 @@ export function diagnosisReady(mode, text, current = null) {
   return diagnosisToSend(text) !== (current || '');
 }
 
+// The sheet opens (kind 'edit' | 'add') on what was being written when the session ended
+// (session/typed.js): back — { mode, text, mine, theirs, base, last } of then, current — the visit's
+// diagnosis now. → { text, mine, theirs, base, last } to start from. A text of the other kind never goes
+// over what is there: the bill issued meanwhile — it becomes the addition; the bill reopened —
+// it waits under the field, «not saved».
+export function diagnosisBack(kind, back, current) {
+  const was = back.mode === 'add' ? 'add' : 'edit';
+  // saved after all, only the answer was lost: from here on it is the diagnosis itself
+  if (was === 'edit' && kind === 'edit' && diagnosisToSend(back.text) === (current.text || '')) {
+    return { text: back.text, mine: back.mine || null, theirs: null, base: current.version, last: null };
+  }
+  if (was === kind) return { text: back.text, mine: back.mine || null, theirs: back.theirs || null, base: back.base, last: back.last || null };
+  if (kind === 'add') return { text: back.mine || back.text, mine: null, theirs: null, base: current.version, last: null };
+  return { text: current.text || '', mine: diagnosisToSend(back.text) || null, theirs: null, base: current.version, last: null };
+}
+// What to keep of the sheet when the session ends, or null: nothing new was written
+export function diagnosisKept({ mode, text, mine = null, theirs = null, base, last = null }, current) {
+  if (!mode) return null;
+  const fresh = mode === 'add' ? diagnosisToSend(text) !== '' : diagnosisToSend(text) !== ((current && current.text) || '');
+  return fresh || mine ? { mode, text, mine, theirs, base, last } : null;
+}
 // The request of a save. The same id while the mode, the text and the version written on are
 // the same (Try again after no answer must not write it twice, and the server answers the
 // same id with 200, nothing written); anything else is a new request with a new id.
