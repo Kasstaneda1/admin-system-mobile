@@ -41,6 +41,7 @@ export function AuthProvider({ children }) {
       checking.current = false; // a check cut off by the end never answers
       // the screens are still there: what was being written is kept before they go
       const kept = reason === 'expired' && !!who && keptWords.keep(who.id);
+      if (reason !== 'expired') keptWords.drop();
       setState({ status: 'signedOut', user: null, notice: endNotice(reason, kept) });
     });
     let alive = true;

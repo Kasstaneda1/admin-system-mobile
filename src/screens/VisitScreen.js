@@ -78,7 +78,7 @@ import { estimateRequestOf } from '../myDay/estimateRequest';
 import { DiagnosisBody, DiagnosisHead, DiagnosisSheet } from '../diagnosis/parts';
 import { useDiagnosis } from '../diagnosis/useDiagnosis';
 import { keptWords } from '../session/typed';
-import useTyped from '../session/useTyped';
+import useTyped, { useShown } from '../session/useTyped';
 
 export default function VisitScreen({ route, navigation }) {
   const { id, visit: fromList = null, n = null, savedAt: listSavedAt = null, skew: skewIn = 0, fresh = null } = route.params || {};
@@ -664,10 +664,10 @@ export default function VisitScreen({ route, navigation }) {
   const [noteText, setNoteText] = useState('');
   const [noteSend, setNoteSend] = useState(null);
   const savingNote = useRef(false);
-  const noteShown = useRef(false);
-  noteShown.current = noteOpen;
+  const noteShown = useShown(noteOpen);
   // what was being written when the session ended is back in the field (session/typed.js)
   const openNote = () => {
+    if (savingNote.current) { setNoteOpen(true); return; }  // closed while it was saving: still saving
     const back = keptWords.take(`note:${id}`);
     if (back && !noteText.trim()) { setNoteText(back.text); setNoteSend(back.send); }
     setNoteOpen(true);
@@ -680,15 +680,18 @@ export default function VisitScreen({ route, navigation }) {
     const mark = myDayMark();
     const request = noteRequest(noteSend, noteText, Date.now() + skew.current);
     setNoteSend({ ...request, sending: true, failed: null });
+    const words = keptWords.sending(`note:${id}`, { text: noteText, send: requestOf(request) });
     try {
       // 201 created, or 200 created: false for the same id again: both mean it is saved
       const data = await myDayAPI.note(id, noteBody(request));
+      words.settled();
       setNoteSend(null);
       setNoteText('');
       setNoteOpen(false);
       if (data && data.visit) await keepFresh(data.visit, mark);
     } catch (error) {
       const failed = noteError(error);
+      if (noteShown.current || failed.kind === 'gone' || failed.kind === 'refused') words.settled();
       if (failed.kind === 'gone') {
         setNoteSend(null);
         setNoteOpen(false);
@@ -704,8 +707,8 @@ export default function VisitScreen({ route, navigation }) {
       } else {
         if (failed.kind === 'failed') logError('Error saving a visit note:', error);
         setNoteSend({ ...request, sending: false, failed: failed.text });
-        // the sheet was closed meanwhile: the text waits in it, and the technician knows
-        if (!noteShown.current) Alert.alert(...NOTE_NOT_SAVED);
+        // the sheet, or the visit, was closed meanwhile: the text waits, and the technician knows
+        if (words.waits()) Alert.alert(...NOTE_NOT_SAVED);
       }
     } finally {
       savingNote.current = false;

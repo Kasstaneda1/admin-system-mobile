@@ -76,11 +76,53 @@ test('one field on two screens: the upper one’s words; when it goes or is empt
   assert.deepEqual(typed.take('diagnosis:26'), { text: 'On the visit' });
 });
 
-test('put: a send that failed after its sheet was closed', () => {
+test('a send whose sheet and screen were closed, no answer: the words wait for the next opening', () => {
   const typed = createTyped();
+  const words = typed.sending('note:26', { text: 'Torn hose' });
+  assert.equal(words.waits(), true);
+  assert.deepEqual(typed.take('note:26'), { text: 'Torn hose' });
+  assert.equal(typed.take('note:26'), null, 'once');
+});
+
+test('a send answered, or its failure shown by the open sheet: nothing comes back', () => {
+  const typed = createTyped();
+  typed.sending('note:26', { text: 'Torn hose' }).settled();
+  assert.equal(typed.take('note:26'), null);
+});
+
+test('the diagnosis changed by someone meanwhile: their text waits with the own one', () => {
+  const typed = createTyped();
+  const words = typed.sending('diagnosis:26', { text: 'Mine' });
+  assert.equal(words.waits({ text: 'Mine', theirs: { text: 'Office' } }), true);
+  assert.deepEqual(typed.take('diagnosis:26'), { text: 'Mine', theirs: { text: 'Office' } });
+});
+
+test('the visit opened again while the send is on its way: the new sheet has the words, no alert, and the old answer does not touch the new send', () => {
+  const typed = createTyped();
+  const old = typed.sending('note:26', { text: 'Torn hose' });
+  assert.deepEqual(typed.take('note:26'), { text: 'Torn hose' });
+  assert.equal(old.waits(), false);
+  const next = typed.sending('note:26', { text: 'Torn hose' });
+  old.settled();
+  assert.equal(old.waits(), false);
+  assert.equal(next.waits(), true);
+});
+
+test('the session ends while a closed screen is still sending: the words are kept for the same person', () => {
+  const typed = createTyped();
+  typed.sending('note:26', { text: 'Torn hose' });
+  assert.equal(typed.keep(2), true);
   typed.forUser(2);
-  typed.put('tell:a', { own: 'I can go first' });
-  assert.deepEqual(typed.take('tell:a'), { own: 'I can go first' });
+  assert.deepEqual(typed.take('note:26'), { text: 'Torn hose' });
+});
+
+test('Sign out while a closed screen is still sending: dropped, and its failure says nothing', () => {
+  const typed = createTyped();
+  const words = typed.sending('note:26', { text: 'Torn hose' });
+  typed.drop();
+  assert.equal(words.waits(), false);
+  typed.forUser(3);
+  assert.equal(typed.take('note:26'), null);
 });
 
 test('the words of the sign-in screen: the reason, and that the text is kept', () => {

@@ -20,7 +20,7 @@ import { colors } from '../constants/colors';
 import { myDayAPI } from '../services/api';
 import { logError } from '../utils/logError';
 import { keptWords } from '../session/typed';
-import useTyped from '../session/useTyped';
+import useTyped, { useShown } from '../session/useTyped';
 import { useAuth } from '../session/AuthContext';
 import { nowWall, skewOf } from '../myDay/model';
 import { markerGroups, regionOf, routeLinks, routeNoteText, routeNoticeText, routeView } from '../myDay/route';
@@ -128,8 +128,7 @@ export default function RouteScreen({ route: nav, navigation }) {
   const [send, setSend] = useState(null);              // { text, requestId, sending, failed }
   const busy = useRef(false);
   const telling = useRef(null);                        // the hint on its way to the server
-  const shown = useRef(null);                          // the sheet's hint now, or null once closed
-  shown.current = tell;
+  const shown = useShown(!!tell);
   const openTell = (hint) => {
     // closed while it was being sent: the same sheet, still sending
     if (busy.current && telling.current) { setTell(telling.current); return; }
@@ -146,8 +145,10 @@ export default function RouteScreen({ route: nav, navigation }) {
     telling.current = tell;
     const request = noteRequest(send, routeNoteText(tell, own), Date.now() + skew.current);
     setSend({ ...request, sending: true, failed: null });
+    const words = keptWords.sending(`tell:${tell.key}`, { own, send: requestOf(request) });
     try {
       await myDayAPI.note(tell.noteVisitId, noteBody(request));
+      words.settled();
       markHint(userId, date, tell.key, 'sent');
       setMarks(marksOf(userId, date));
       setSend(null);
@@ -157,13 +158,12 @@ export default function RouteScreen({ route: nav, navigation }) {
       if (failed.kind === 'offline' || failed.kind === 'failed') {
         if (failed.kind === 'failed') logError('Error sending a route note:', error);
         setSend({ ...request, sending: false, failed: failed.text });
-        // the sheet was closed meanwhile: say it, and keep the words for the next time
-        if (!shown.current) {
-          keptWords.put(`tell:${tell.key}`, { own, send: requestOf(request) });
-          Alert.alert(...NOTE_NOT_SENT);
-        }
+        // the sheet, or the route, was closed meanwhile: the words wait, and the technician knows
+        if (shown.current) words.settled();
+        else if (words.waits()) Alert.alert(...NOTE_NOT_SENT);
       } else {
         // the visit is not the technician's any more, closed or cancelled: the server's words
+        words.settled();
         setSend(null);
         setTell(null);
         Alert.alert(failed.kind === 'gone' ? 'This visit was changed by the office' : failed.text);

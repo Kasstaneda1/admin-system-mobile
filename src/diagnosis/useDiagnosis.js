@@ -13,7 +13,7 @@ import { Alert } from 'react-native';
 import { myDayAPI } from '../services/api';
 import { logError } from '../utils/logError';
 import { keptWords } from '../session/typed';
-import useTyped from '../session/useTyped';
+import useTyped, { useShown } from '../session/useTyped';
 import { conflictOf, diagnosisBack, diagnosisBody, diagnosisError, diagnosisKept, diagnosisRequest, diagnosisToSend } from './model';
 
 const NOT_SAVED = 'Diagnosis not saved';
@@ -31,8 +31,9 @@ export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null
   const base = useRef(0);                                 // the version the text is written on
   const last = useRef(null);                              // the last request, for Try again
   const busy = useRef(false);
-  const shown = useRef(false);                            // the sheet is open now
-  shown.current = !!mode;
+  const shown = useShown(!!mode);                         // the sheet is open now
+  const unsaved = useRef(null);                           // mine, for a save on its way
+  unsaved.current = mine;
 
   const open = useCallback((next) => {
     if (!current || !next) return;
@@ -47,7 +48,7 @@ export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null
       base.current = from.base;
       last.current = from.last;
       setFailure(null);
-      setTheirs(null);
+      setTheirs(from.theirs);
       setMode(next);
       return;
     }
@@ -55,11 +56,11 @@ export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null
     setText(kept !== null ? kept : kind === 'add' ? '' : current.text || '');
     if (kept === null) base.current = current.version;
     setFailure(null);
-    if (kept === null) setTheirs(null); // theirs, come while the sheet was closed, shows with the text
+    setTheirs(null);
     setMine(null);
     setMode(next);
   }, [id, current]);
-  useTyped(`diagnosis:${id}`, () => diagnosisKept(mode ? { mode, text, mine, base: base.current, last: last.current }
+  useTyped(`diagnosis:${id}`, () => diagnosisKept(mode ? { mode, text, mine, theirs, base: base.current, last: last.current }
     : { ...held.current, base: base.current, last: last.current }, current));
 
   // While it saves too: the save goes on, a failure of it is an alert (run)
@@ -77,11 +78,22 @@ export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null
     const mark = begin();
     const request = diagnosisRequest(last.current, { mode: kind, text: typed, baseVersion: base.current }, nowMs());
     last.current = request;
+    // the sheet, or its whole screen, may be closed before the answer: the words wait (typed.js)
+    const sent = { mode: kind, text: typed, mine: unsaved.current, base: base.current, last: request };
+    const words = sheet ? keptWords.sending(`diagnosis:${id}`, sent) : null;
+    // the save failed: is there a closed sheet to tell about?
+    const missed = (now) => {
+      if (!words) return false;
+      if (!shown.current) return words.waits(now);
+      words.settled();
+      return false;
+    };
     setSending(true);
     setFailure(null);
     try {
       const body = diagnosisBody(request);
       const data = kind === 'add' ? await myDayAPI.addToDiagnosis(id, body) : await myDayAPI.diagnosis(id, body);
+      if (words) words.settled();
       last.current = null;
       held.current = null;
       if (sheet) { setMode(null); setTheirs(null); setMine(null); setText(''); }
@@ -90,22 +102,24 @@ export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null
     } catch (error) {
       const failed = diagnosisError(error);
       if (failed.kind === 'gone') {
+        if (words) words.settled();
         if (sheet) setMode(null);
         onGone(mark);
       } else if (failed.kind === 'conflict') {
         // their text to choose from; the visit as it is now under the sheet
         last.current = null;
         setTheirs(failed.theirs);
-        if (sheet && !shown.current) Alert.alert(NOT_SAVED, CHANGED_BEFORE);
+        if (missed({ ...sent, last: null, theirs: failed.theirs })) Alert.alert(NOT_SAVED, CHANGED_BEFORE);
         await onAnswer({ visit: failed.visit, diagnosis: failed.diagnosis }, mark);
       } else if (failed.kind === 'locked') {
         // the bill went out meanwhile: the same text, now as an addition
         last.current = null;
         held.current = { mode: 'add', text: typed };
         if (sheet && shown.current) { setMode('add'); setFailure(failed.text); }
-        else if (sheet) Alert.alert(NOT_SAVED, failed.text);
+        if (missed({ ...sent, mode: 'add', mine: null, last: null })) Alert.alert(NOT_SAVED, failed.text);
         await onAnswer({ visit: failed.visit, diagnosis: failed.diagnosis }, mark);
       } else if (failed.kind === 'refused') {
+        if (words) words.settled();
         last.current = null;
         if (failed.visit || failed.diagnosis) await onAnswer({ visit: failed.visit, diagnosis: failed.diagnosis }, mark);
         if (sheet && failed.visit) setMode(null);
@@ -113,7 +127,7 @@ export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null
       } else {
         if (failed.kind === 'failed') logError('Error saving the diagnosis:', error);
         if (sheet) setFailure(failed.text);
-        if (sheet && !shown.current) Alert.alert(NOT_SAVED, KEPT);
+        if (missed(sent)) Alert.alert(NOT_SAVED, KEPT);
       }
       return { ok: false, kind: failed.kind, text: failed.text };
     } finally {

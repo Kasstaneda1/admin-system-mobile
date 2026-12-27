@@ -3,6 +3,15 @@
 import { useEffect, useRef } from 'react';
 import { keptWords } from './typed';
 
+// Is the sheet on the screen now, for an answer that comes later: false once it is closed, and
+// once its whole screen is gone
+export function useShown(open) {
+  const shown = useRef(open);
+  shown.current = open;
+  useEffect(() => () => { shown.current = false; }, []);
+  return shown;
+}
+
 export default function useTyped(name, read) {
   const latest = useRef(read);
   latest.current = read;

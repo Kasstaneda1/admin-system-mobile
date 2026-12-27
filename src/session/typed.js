@@ -4,7 +4,10 @@
 // or Sign out drops them.
 //   watch(name, read) — a field on the screen: read() gives what is worth keeping, or null;
 //   keep(userId) — the session ended: takes it all; true when there is something to come back to;
-//   put(name, value) — a sheet closed while it was sending, and the send failed;
+//   sending(name, value) — a send begins: its sheet, or the whole screen, may close before the
+//     answer. settled() — the server answered, or the open sheet shows the failure: nothing to
+//     keep; waits(value) — the send failed: true when the words are still here to come back to
+//     (not taken by a sheet opened again, not dropped by Sign out), as value if given;
 //   take(name) — the sheet opens again: its words once, or null.
 export function createTyped() {
   const fields = new Set();
@@ -30,7 +33,19 @@ export function createTyped() {
       }
       return kept.size > 0;
     },
-    put(name, value) { kept.set(name, value); },
+    sending(name, value) {
+      let words = value;
+      kept.set(name, words);
+      return {
+        settled() { if (kept.get(name) === words) kept.delete(name); },
+        waits(now = words) {
+          if (kept.get(name) !== words) return false;
+          words = now;
+          kept.set(name, words);
+          return true;
+        },
+      };
+    },
     take(name) {
       const value = kept.get(name) || null;
       kept.delete(name);
