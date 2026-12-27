@@ -11,32 +11,35 @@ const SETTLE_MS = [0, 120, 300];
 
 export default function useFieldInSight() {
   const ref = useRef(null);
-  const at = useRef({ field: null, view: 0, offset: 0 });
+  const at = useRef({ field: null, view: 0, offset: 0, hand: false });
+  const later = useRef([]);
+  const stop = useCallback(() => { later.current.forEach(clearTimeout); later.current = []; }, []);
   const place = useCallback(() => {
-    const { field, view, offset } = at.current;
-    if (!ref.current || !field || !view || !Keyboard.isVisible()) return;
+    const { field, view, offset, hand } = at.current;
+    if (hand || !ref.current || !field || !view || !Keyboard.isVisible()) return;
     const y = offsetToField(field, view, offset);
     if (Math.abs(y - offset) > 0.5) ref.current.scrollTo({ y, animated: false });
   }, []);
   useEffect(() => {
-    let later = [];
-    const stop = () => { later.forEach(clearTimeout); later = []; };
     const sub = Keyboard.addListener('keyboardDidShow', () => {
       stop();
-      later = SETTLE_MS.map((ms) => setTimeout(place, ms));
+      later.current = SETTLE_MS.map((ms) => setTimeout(place, ms));
     });
     return () => { stop(); sub.remove(); };
-  }, [place]);
+  }, [place, stop]);
   return useMemo(() => ({
     list: {
       ref,
       style: { flexGrow: 0, flexShrink: 1 },
       keyboardShouldPersistTaps: 'handled',
       scrollEventThrottle: 16,
+      // the finger on the list: it leads, the field waits
+      onScrollBeginDrag: () => { at.current.hand = true; stop(); },
+      onScrollEndDrag: () => { at.current.hand = false; },
       onScroll: (e) => { at.current.offset = e.nativeEvent.contentOffset.y; },
       onLayout: (e) => { at.current.view = e.nativeEvent.layout.height; place(); },
       onContentSizeChange: place,
     },
     field: (e) => { const { y, height } = e.nativeEvent.layout; at.current.field = { y, height }; place(); },
-  }), [place]);
+  }), [place, stop]);
 }

@@ -101,6 +101,7 @@ export default function EstimateScreen({ route, navigation }) {
   const keyboardUp = useRef(false);                       // the keyboard, before the list is laid out again
   const writing = useRef(false);                          // the caret is in the field
   const pin = useRef({ until: 0, frame: null });          // the list is held at its end
+  const hand = useRef(null);                              // the finger on the list: 'moves', 'moved' (model.js followsEnd)
   const stickToEnd = useRef(false);                       // scroll to the end after the next layout
   const marked = useRef(null);                            // the last other message marked read
   const markBusy = useRef(false);
@@ -211,6 +212,9 @@ export default function EstimateScreen({ route, navigation }) {
   // Held at the end while the list gets shorter: iOS takes it up with the keyboard frame by frame,
   // and one jump to the end, counted from a frame on the way, stopped above the newest message
   const unpin = () => { cancelAnimationFrame(pin.current.frame); pin.current = { until: 0, frame: null }; };
+  const handMoves = () => { hand.current = 'moves'; unpin(); };
+  // (the end of a scroll of ours, «Messages», comes here too: it is not the finger)
+  const handLeft = (e) => { onScroll(e); if (hand.current) hand.current = 'moved'; };
   const pinEnd = () => {
     cancelAnimationFrame(pin.current.frame);
     const until = Date.now() + PIN_MS;
@@ -302,7 +306,7 @@ export default function EstimateScreen({ route, navigation }) {
     const height = e.nativeEvent.layout.height;
     const last = messages.length ? rowTop(messages[messages.length - 1].key) : null;
     const follow = height < view.current.height && (pin.current.until > Date.now()
-      || followsEnd(view.current, height, { keyboard: keyboardUp.current || writing.current, messages: landing.messages, last }));
+      || followsEnd(view.current, height, { keyboard: keyboardUp.current || writing.current, messages: landing.messages, last, hand: hand.current }));
     view.current.height = height;
     if (follow) pinEnd();
   };
@@ -415,7 +419,8 @@ export default function EstimateScreen({ route, navigation }) {
         ) : (
           <View style={styles.flex}>
             <ScrollView ref={scroll} style={styles.page} contentContainerStyle={styles.content}
-              onScroll={onScroll} onScrollBeginDrag={unpin} scrollEventThrottle={32} onContentSizeChange={onContentSize}
+              onScroll={onScroll} onScrollBeginDrag={handMoves} onScrollEndDrag={handLeft}
+              onMomentumScrollBegin={handMoves} onMomentumScrollEnd={handLeft} scrollEventThrottle={32} onContentSizeChange={onContentSize}
               onLayout={onViewLayout} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load({ pull: true })} tintColor={colors.brand} />}>
               <Head head={head} count={comments ? sentCount : null}
@@ -481,7 +486,7 @@ export default function EstimateScreen({ route, navigation }) {
 
             <View style={[styles.comp, { paddingBottom: keyboard ? 8 : Math.max(insets.bottom, 8) }]} onLayout={(e) => setCompH(e.nativeEvent.layout.height)}>
               <TextInput style={[styles.input, field, !focused && styles.inputRest, text ? styles.inputOn : null]} value={text} onChangeText={setText} multiline
-                onFocus={() => { writing.current = true; setFocused(true); }} onBlur={() => { writing.current = false; setFocused(false); }}
+                onFocus={() => { writing.current = true; hand.current = null; setFocused(true); }} onBlur={() => { writing.current = false; setFocused(false); }}
                 onSelectionChange={onSelection} selection={forcedSel || undefined}
                 placeholder={MESSAGE_HINT} placeholderTextColor={colors.fgMutedField} accessibilityLabel="Message the office" />
               <TouchableOpacity style={[styles.send, !messageReady(text) && styles.sendOff]} onPress={send} disabled={!messageReady(text)}
