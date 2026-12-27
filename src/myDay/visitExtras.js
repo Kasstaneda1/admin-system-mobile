@@ -3,9 +3,11 @@
 // choose, a full-screen look). What may be added and how a failure reads is notesPhotos.js.
 // Sizes in pt, colours only tokens.
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
+import useLongField from '../utils/useLongField';
+import useFieldInSight from '../utils/useFieldInSight';
 import { photoUri } from '../services/api';
 import { photoSource } from './notesPhotos';
 import Icon from './Icon';
@@ -36,25 +38,29 @@ export function ExtrasRow({ blocked, onNote, onPhoto }) {
 // «Add a note»: the field, ready words, Save note. sending: the save waits for the server;
 // failure: the words of no answer (Try again sends the same note with the same id)
 export function NoteSheet({ visible, text, sending, failure, bottom, onChangeText, onSave, onClose }) {
+  const long = useLongField();
+  const sight = useFieldInSight();
   const ready = noteReady(text);
   const off = sending || !ready;
   const length = noteLength(text);
   return (
     <Sheet visible={visible} onClose={sending ? () => {} : onClose} bottom={bottom} keyboard>
-      <Text style={s.title} accessibilityRole="header">Add a note</Text>
-      <Text style={s.sub}>The office and the next technician will see it.</Text>
-      <TextInput style={s.field} value={text} onChangeText={onChangeText} multiline autoFocus editable={!sending}
-        maxLength={NOTE_MAX} placeholder="What should the office know?" placeholderTextColor={colors.fgMutedField}
-        textAlignVertical="top" accessibilityLabel="Note" />
-      {length > NOTE_MAX - 200 ? <Text style={s.count}>{`${length} / ${NOTE_MAX}`}</Text> : null}
-      <View style={s.chips}>
-        {NOTE_CHIPS.map((chip) => (
-          <TouchableOpacity key={chip} style={s.chip} disabled={sending} onPress={() => onChangeText(withChip(text, chip))} accessibilityRole="button"
-            accessibilityLabel={`Add: ${chip}`}>
-            <Text style={s.chipText}>{chip}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <ScrollView {...sight.list} contentContainerStyle={s.sheetList}>
+        <Text style={s.title} accessibilityRole="header">Add a note</Text>
+        <Text style={s.sub}>The office and the next technician will see it.</Text>
+        <TextInput style={[s.field, long]} onLayout={sight.field} value={text} onChangeText={onChangeText} multiline autoFocus editable={!sending}
+          maxLength={NOTE_MAX} placeholder="What should the office know?" placeholderTextColor={colors.fgMutedField}
+          textAlignVertical="top" accessibilityLabel="Note" />
+        {length > NOTE_MAX - 200 ? <Text style={s.count}>{`${length} / ${NOTE_MAX}`}</Text> : null}
+        <View style={s.chips}>
+          {NOTE_CHIPS.map((chip) => (
+            <TouchableOpacity key={chip} style={s.chip} disabled={sending} onPress={() => onChangeText(withChip(text, chip))} accessibilityRole="button"
+              accessibilityLabel={`Add: ${chip}`}>
+              <Text style={s.chipText}>{chip}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
       {failure ? (
         <View style={s.fail} accessibilityRole="alert">
           <Icon name="wifioff" size={16} color={colors.warningFg} />
@@ -178,6 +184,7 @@ export function PhotoViewer({ photos, index, header, onClose }) {
 }
 
 const s = StyleSheet.create({
+  sheetList: { gap: 10 },
   rowWrap: { marginTop: 12, gap: 6 },
   row: { flexDirection: 'row', gap: 10 },
   small: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
@@ -188,7 +195,7 @@ const s = StyleSheet.create({
 
   title: { fontSize: 24, fontWeight: '700', color: colors.fgDefault },
   sub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
-  field: { minHeight: 110, maxHeight: 200, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.brandPressed, fontSize: 16, lineHeight: 22, color: colors.fgDefault, backgroundColor: colors.bgCard },
+  field: { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.brandPressed, fontSize: 16, lineHeight: 22, color: colors.fgDefault, backgroundColor: colors.bgCard },
   count: { alignSelf: 'flex-end', marginTop: -4, fontSize: 13, color: colors.fgMutedField },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' },

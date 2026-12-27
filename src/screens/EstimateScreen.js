@@ -28,6 +28,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
+import useLongField from '../utils/useLongField';
 import { useAuth } from '../session/AuthContext';
 import Icon from '../myDay/Icon';
 import { nowWall } from '../myDay/model';
@@ -48,6 +49,7 @@ import { logError } from '../utils/logError';
 
 const OFFLINE_TEXT = 'No connection. Your message goes out when you are back online.';
 const HIGHLIGHT_MS = 2000;
+const PIN_MS = 500; // longer than the keyboard's way up (iOS: 250–400 ms)
 const LARGE_FONT = 1.4; // the iPhone's font from here on: two texts of a row go one under another
 const CHAT_ART = {
   fill: require('../../assets/art/chat-fill.png'),
@@ -69,6 +71,7 @@ export default function EstimateScreen({ route, navigation }) {
   const me = user?.fullName || null;
   const meId = user && user.id !== undefined && user.id !== null ? String(user.id) : null;
   const insets = useSafeAreaInsets();
+  const field = useLongField({ lines: 3, around: 24 });
 
   const [estimate, setEstimate] = useState(estimateOf(params.estimate) || null);
   const [problem, setProblem] = useState(null);           // the estimate could not load
@@ -78,6 +81,7 @@ export default function EstimateScreen({ route, navigation }) {
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);          // the field takes three lines while written in
   const [fresh, setFresh] = useState(0);                  // «N new messages ↓»
   const [lit, setLit] = useState(null);                   // a message key, or 'arrived'
   const [keyboard, setKeyboard] = useState(false);        // the field sits on the keyboard, no home-bar gap
@@ -95,6 +99,9 @@ export default function EstimateScreen({ route, navigation }) {
   const landed = useRef(false);
   const shownKeys = useRef(null);                         // the keys the list had last time
   const keyboardUp = useRef(false);                       // the keyboard, before the list is laid out again
+  const writing = useRef(false);                          // the caret is in the field
+  const pin = useRef({ until: 0, frame: null });          // the list is held at its end
+  const hand = useRef(null);                              // the finger on the list: 'moves', 'moved' (model.js followsEnd)
   const stickToEnd = useRef(false);                       // scroll to the end after the next layout
   const marked = useRef(null);                            // the last other message marked read
   const markBusy = useRef(false);
@@ -190,7 +197,7 @@ export default function EstimateScreen({ route, navigation }) {
     return () => { clearInterval(timer); sub.remove(); };
   }, [load, loadComments]));
 
-  useEffect(() => () => { clearTimeout(restTimer.current); clearTimeout(litTimer.current); }, []);
+  useEffect(() => () => { clearTimeout(restTimer.current); clearTimeout(litTimer.current); cancelAnimationFrame(pin.current.frame); }, []);
 
   // The keyboard: the field sits on it, without the home-bar gap
   useEffect(() => {
@@ -202,6 +209,21 @@ export default function EstimateScreen({ route, navigation }) {
   // ---------- where the list is ----------
   const atBottom = () => nearEnd(view.current);
   const toEnd = (animated = true) => scroll.current && scroll.current.scrollToEnd({ animated });
+  // Held at the end while the list gets shorter: iOS takes it up with the keyboard frame by frame,
+  // and one jump to the end, counted from a frame on the way, stopped above the newest message
+  const unpin = () => { cancelAnimationFrame(pin.current.frame); pin.current = { until: 0, frame: null }; };
+  const handMoves = () => { hand.current = 'moves'; unpin(); };
+  // (the end of a scroll of ours, «Messages», comes here too: it is not the finger)
+  const handLeft = (e) => { onScroll(e); if (hand.current) hand.current = 'moved'; };
+  const pinEnd = () => {
+    cancelAnimationFrame(pin.current.frame);
+    const until = Date.now() + PIN_MS;
+    const step = () => {
+      toEnd(false);
+      pin.current = { until, frame: Date.now() < until ? requestAnimationFrame(step) : null };
+    };
+    pin.current = { until, frame: requestAnimationFrame(step) };
+  };
   const rowTop = (key) => {
     const w = where.current;
     const r = w.rows[key];
@@ -282,9 +304,11 @@ export default function EstimateScreen({ route, navigation }) {
   // phone just after the screen opens): reading the newest messages, they stay in sight
   const onViewLayout = (e) => {
     const height = e.nativeEvent.layout.height;
-    const follow = followsEnd(view.current, height, { keyboard: keyboardUp.current, messages: landing.messages });
+    const last = messages.length ? rowTop(messages[messages.length - 1].key) : null;
+    const follow = height < view.current.height && (pin.current.until > Date.now()
+      || followsEnd(view.current, height, { keyboard: keyboardUp.current || writing.current, messages: landing.messages, last, hand: hand.current }));
     view.current.height = height;
-    if (follow) setTimeout(() => toEnd(false), 0);
+    if (follow) pinEnd();
   };
   const onScroll = (e) => {
     const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
@@ -395,7 +419,8 @@ export default function EstimateScreen({ route, navigation }) {
         ) : (
           <View style={styles.flex}>
             <ScrollView ref={scroll} style={styles.page} contentContainerStyle={styles.content}
-              onScroll={onScroll} scrollEventThrottle={32} onContentSizeChange={onContentSize}
+              onScroll={onScroll} onScrollBeginDrag={handMoves} onScrollEndDrag={handLeft}
+              onMomentumScrollBegin={handMoves} onMomentumScrollEnd={handLeft} scrollEventThrottle={32} onContentSizeChange={onContentSize}
               onLayout={onViewLayout} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load({ pull: true })} tintColor={colors.brand} />}>
               <Head head={head} count={comments ? sentCount : null}
@@ -460,7 +485,8 @@ export default function EstimateScreen({ route, navigation }) {
             {picker ? <Picker picker={picker} onPick={pick} /> : null}
 
             <View style={[styles.comp, { paddingBottom: keyboard ? 8 : Math.max(insets.bottom, 8) }]} onLayout={(e) => setCompH(e.nativeEvent.layout.height)}>
-              <TextInput style={[styles.input, text ? styles.inputOn : null]} value={text} onChangeText={setText} multiline
+              <TextInput style={[styles.input, field, !focused && styles.inputRest, text ? styles.inputOn : null]} value={text} onChangeText={setText} multiline
+                onFocus={() => { writing.current = true; hand.current = null; setFocused(true); }} onBlur={() => { writing.current = false; setFocused(false); }}
                 onSelectionChange={onSelection} selection={forcedSel || undefined}
                 placeholder={MESSAGE_HINT} placeholderTextColor={colors.fgMutedField} accessibilityLabel="Message the office" />
               <TouchableOpacity style={[styles.send, !messageReady(text) && styles.sendOff]} onPress={send} disabled={!messageReady(text)}
@@ -725,15 +751,17 @@ const styles = StyleSheet.create({
   pill: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.brandPressed, shadowColor: colors.shadow, shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   pillText: { fontSize: 15, fontWeight: '700', color: colors.fgOnFill },
 
-  pick: { backgroundColor: colors.bgCard, borderTopWidth: 1, borderTopColor: colors.borderDefault },
-  pickList: { maxHeight: 4 * 52 },
+  pick: { flexShrink: 1, backgroundColor: colors.bgCard, borderTopWidth: 1, borderTopColor: colors.borderDefault },
+  pickList: { flexShrink: 1, maxHeight: 4 * 52 },
   pickRow: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.borderDefault },
   pickLast: { borderBottomWidth: 0 },
   pickName: { fontSize: 16, fontWeight: '600', color: colors.fgDefault },
   pickRole: { fontSize: 13, color: colors.fgSecondary },
   pickLine: { fontSize: 13, color: colors.fgSecondary, paddingHorizontal: 16, paddingVertical: 12 },
   comp: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 8, paddingHorizontal: 12, backgroundColor: colors.bgCard, borderTopWidth: 1, borderTopColor: colors.borderDefault },
-  input: { flex: 1, minHeight: 44, maxHeight: 132, paddingTop: 11, paddingBottom: 11, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.borderControl, fontSize: 16, lineHeight: 22, color: colors.fgDefault },
+  // not written in: one line, or as many as the text has — the estimate keeps the screen
+  inputRest: { minHeight: 44 },
+  input: { flex: 1, paddingTop: 11, paddingBottom: 11, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.borderControl, color: colors.fgDefault },
   inputOn: { borderColor: colors.brandPressed },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandPressed },
   sendOff: { backgroundColor: colors.bgSunken },

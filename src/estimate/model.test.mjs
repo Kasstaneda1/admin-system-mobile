@@ -262,4 +262,16 @@ test('the list gets shorter: a short estimate just opened stays at the top, the 
   assert.equal(followsEnd({ top: 500, height: 652, content: 1180 }, 380), true);
   assert.equal(followsEnd({ top: 100, height: 652, content: 1180 }, 380, { keyboard: true }), false);
   assert.equal(followsEnd({ top: 500, height: 652, content: 1180 }, 699), false);
+  // writing with some of the newest message in sight — follows; the message is below the screen — no;
+  // without the keyboard it does not matter
+  const seen = { top: 0, height: 652, content: 764 };
+  assert.equal(followsEnd(seen, 608, { keyboard: true, last: 628 }), true);
+  assert.equal(followsEnd(seen, 608, { keyboard: true, last: 660 }), false);
+  assert.equal(followsEnd(seen, 608, { last: 628 }), false);
+  // the finger leads the list — it stays with the finger, even at the end; moved away from the end —
+  // it stays there, back at the end — follows again
+  const end = { top: 500, height: 652, content: 1180 };
+  assert.equal(followsEnd(end, 380, { keyboard: true, last: 1000, hand: 'moves' }), false);
+  assert.equal(followsEnd({ ...end, top: 400 }, 380, { keyboard: true, last: 1000, hand: 'moved' }), false);
+  assert.equal(followsEnd(end, 380, { keyboard: true, last: 1000, hand: 'moved' }), true);
 });

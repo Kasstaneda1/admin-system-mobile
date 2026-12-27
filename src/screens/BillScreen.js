@@ -26,6 +26,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../constants/colors';
+import useLongField from '../utils/useLongField';
 import Icon from '../myDay/Icon';
 import { billAPI } from '../services/api';
 import { useAuth } from '../session/AuthContext';
@@ -139,6 +140,9 @@ export default function BillScreen({ route, navigation }) {
   const typing = useRef(false);
   // the field is the last thing on the screen: once the keyboard is up, scroll to it
   const scrollRef = useRef(null);
+  const long = useLongField();
+  // the field became higher with the text: its last line stays above the keyboard
+  const messageGrew = () => { if (typing.current && scrollRef.current) scrollRef.current.scrollToEnd({ animated: false }); };
   const toMessage = () => {
     typing.current = true;
     setTimeout(() => scrollRef.current && scrollRef.current.scrollToEnd({ animated: true }), 350);
@@ -400,9 +404,9 @@ export default function BillScreen({ route, navigation }) {
           <SectionHead label="Message on the bill" />
           {draft ? (
             <View style={styles.messageWrap}>
-              <TextInput style={styles.message} value={message} multiline maxLength={2000}
+              <TextInput style={[styles.message, long]} value={message} multiline maxLength={2000}
                 placeholder="A note for the customer, printed on the bill" placeholderTextColor={colors.fgMutedField}
-                onFocus={toMessage} onChangeText={(t) => { typing.current = true; setMessage(t); }} onBlur={saveMessage}
+                onFocus={toMessage} onContentSizeChange={messageGrew} onChangeText={(t) => { typing.current = true; setMessage(t); }} onBlur={saveMessage}
                 accessibilityLabel="Message on the bill" />
               {busy === 'message' ? <Text style={styles.messageState}>Saving…</Text> : null}
             </View>
@@ -470,7 +474,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
   cardSub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   messageWrap: { paddingHorizontal: 16, paddingBottom: 14, gap: 4 },
-  message: { minHeight: 88, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, fontSize: 17, lineHeight: 22, color: colors.fgDefault, textAlignVertical: 'top' },
+  message: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, color: colors.fgDefault },
   messageState: { fontSize: 13, color: colors.fgSecondary },
   blockers: { paddingHorizontal: 16, paddingTop: 12 },
   retryWrap: { alignSelf: 'stretch' },
