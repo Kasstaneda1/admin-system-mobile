@@ -39,6 +39,7 @@ import { approvals } from '../approve/store';
 import { downloadApprovalPdf } from '../approve/pdf';
 import SignSheet from '../sign/SignSheet';
 import { companyTerms, consentOf, signHeadOf, signerLine } from '../sign/model';
+import { okLeaves } from '../myDay/leave';
 
 export default function ApproveScreen({ route, navigation }) {
   // back: the word of the back button — the screen it goes back to (Visit, or Bill / Preview
@@ -137,7 +138,7 @@ export default function ApproveScreen({ route, navigation }) {
     setSaid(r.result === 'clock' ? { kind: 'clock', ...clockBoxNow(r.failed, visit) } : r.failed);
     // a new signature is a new choice about the written estimate («Архитектор ПО», #44)
     if (r.result === 'resign' || r.result === 'refused' || r.result === 'clock') { setEstimate(null); load(); }
-    if (r.result === 'gone') Alert.alert('The visit changed', r.failed.text, [{ text: 'OK', onPress: () => navigation.goBack() }]);
+    if (r.result === 'gone') Alert.alert('The visit changed', r.failed.text, okLeaves(navigation, () => navigation.goBack()));
   };
 
   // ---------- the customer's copy ----------

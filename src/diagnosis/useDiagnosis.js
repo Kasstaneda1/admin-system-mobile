@@ -1,6 +1,7 @@
 // Writing the diagnosis from a screen (the visit, the bill): the sheet's state and the
 // requests, one at a time. What a request is and how a failure reads is model.js.
 //   id — the visit; current — diagnosisOf() of what the screen shows now (or null);
+//   visit — whose diagnosis it is, for the «not saved» window;
 //   onAnswer({ visit, diagnosis }, mark) — the server's visit and diagnosis after a save, a
 //     conflict or a refusal (raw, either may be null): the screen shows and keeps them;
 //   onGone(mark) — 404: not the technician's visit any more;
@@ -12,15 +13,15 @@ import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { myDayAPI } from '../services/api';
 import { logError } from '../utils/logError';
+import { notSaved } from '../myDay/notesPhotos';
 import { keptWords } from '../session/typed';
 import useTyped, { useShown } from '../session/useTyped';
 import { conflictOf, diagnosisBack, diagnosisBody, diagnosisError, diagnosisKept, diagnosisRequest, diagnosisToSend } from './model';
 
-const NOT_SAVED = 'Diagnosis not saved';
 const KEPT = 'Your text is kept. Open the diagnosis to try again.';
 const CHANGED_BEFORE = 'Someone changed the diagnosis before you. Open it to see both texts.';
 
-export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null, nowMs = () => Date.now() }) {
+export function useDiagnosis({ id, current, visit = null, onAnswer, onGone, begin = () => null, nowMs = () => Date.now() }) {
   const [mode, setMode] = useState(null);                 // the open sheet: 'write' | 'edit' | 'add'
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -109,14 +110,14 @@ export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null
         // their text to choose from; the visit as it is now under the sheet
         last.current = null;
         setTheirs(failed.theirs);
-        if (missed({ ...sent, last: null, theirs: failed.theirs })) Alert.alert(NOT_SAVED, CHANGED_BEFORE);
+        if (missed({ ...sent, last: null, theirs: failed.theirs })) Alert.alert(notSaved('Diagnosis', visit), CHANGED_BEFORE);
         await onAnswer({ visit: failed.visit, diagnosis: failed.diagnosis }, mark);
       } else if (failed.kind === 'locked') {
         // the bill went out meanwhile: the same text, now as an addition
         last.current = null;
         held.current = { mode: 'add', text: typed };
         if (sheet && shown.current) { setMode('add'); setFailure(failed.text); }
-        if (missed({ ...sent, mode: 'add', mine: null, last: null })) Alert.alert(NOT_SAVED, failed.text);
+        if (missed({ ...sent, mode: 'add', mine: null, last: null })) Alert.alert(notSaved('Diagnosis', visit), failed.text);
         await onAnswer({ visit: failed.visit, diagnosis: failed.diagnosis }, mark);
       } else if (failed.kind === 'refused') {
         if (words) words.settled();
@@ -127,14 +128,14 @@ export function useDiagnosis({ id, current, onAnswer, onGone, begin = () => null
       } else {
         if (failed.kind === 'failed') logError('Error saving the diagnosis:', error);
         if (sheet) setFailure(failed.text);
-        if (missed(sent)) Alert.alert(NOT_SAVED, KEPT);
+        if (missed(sent)) Alert.alert(notSaved('Diagnosis', visit), KEPT);
       }
       return { ok: false, kind: failed.kind, text: failed.text };
     } finally {
       busy.current = false;
       setSending(false);
     }
-  }, [id, onAnswer, onGone, begin, nowMs]);
+  }, [id, visit, onAnswer, onGone, begin, nowMs]);
 
   const save = useCallback(() => run(mode === 'add' ? 'add' : 'edit', text), [run, mode, text]);
   // «Keep their text» (the main button: theirs is mostly the office's edit — the Designer on
