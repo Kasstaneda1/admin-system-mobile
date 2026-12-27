@@ -3,6 +3,7 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
+import useLongField from '../utils/useLongField';
 import Icon from './Icon';
 import { Tag } from './parts';
 import { Sheet } from './visitBar';
@@ -115,6 +116,7 @@ export function StopRow({ stop }) {
 // Tell the office: the hint's words as they go, the technician's own words under them if
 // they want (the owner's decision), then Send. The note goes to the hint's second visit.
 export function TellSheet({ visible, hint, client, own, onChangeOwn, sending, failure, bottom, onSend, onClose }) {
+  const long = useLongField();
   if (!hint) return null;
   const room = NOTE_MAX - (`Route: ${hint.text}\n`).length;
   return (
@@ -124,7 +126,7 @@ export function TellSheet({ visible, hint, client, own, onChangeOwn, sending, fa
       <View style={s.ready}>
         <Text style={s.readyText}>{`Route: ${hint.text}`}</Text>
       </View>
-      <TextInput style={s.own} value={own} onChangeText={onChangeOwn} placeholder="Add your words (optional)"
+      <TextInput style={[s.own, long]} value={own} onChangeText={onChangeOwn} placeholder="Add your words (optional)"
         placeholderTextColor={colors.fgMutedField} multiline maxLength={room} editable={!sending}
         accessibilityLabel="Your words for the office, optional" />
       {failure ? <Text style={s.fail} accessibilityRole="alert">{failure}</Text> : null}
@@ -177,7 +179,7 @@ const s = StyleSheet.create({
   sheetSub: { marginTop: 4, fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   ready: { marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: colors.bgSubtle, borderWidth: 1, borderColor: colors.borderDefault },
   readyText: { fontSize: 16, lineHeight: 22, color: colors.fgDefault },
-  own: { marginTop: 10, minHeight: 88, maxHeight: 160, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.borderControl, fontSize: 17, color: colors.fgDefault, textAlignVertical: 'top' },
+  own: { marginTop: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.borderControl, color: colors.fgDefault },
   fail: { marginTop: 10, fontSize: 15, fontWeight: '600', color: colors.warningFg },
   send: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 56, marginTop: 14, borderRadius: 14, backgroundColor: colors.brandPressed },
   sendBusy: { opacity: 0.7 },

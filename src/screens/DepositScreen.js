@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../constants/colors';
+import useLongField from '../utils/useLongField';
 import { depositAPI, myDayAPI, payAPI } from '../services/api';
 import { logError } from '../utils/logError';
 import Icon from '../myDay/Icon';
@@ -111,6 +112,7 @@ export default function DepositScreen({ route, navigation }) {
   // ---------- void one's own ----------
   const [voiding, setVoiding] = useState(null);
   const [voidChip, setVoidChip] = useState(null);
+  const voidField = useLongField({ lines: 3 });
   const [voidText, setVoidText] = useState('');
   const [voidBusy, setVoidBusy] = useState(false);
   const [voidFailed, setVoidFailed] = useState(null);
@@ -225,7 +227,7 @@ export default function DepositScreen({ route, navigation }) {
               <Text style={payStyles.sheetTitle} accessibilityRole="header">{`Void ${voiding.amount} deposit?`}</Text>
               <Text style={payStyles.sheetSub}>{`${voiding.title} · ${voiding.voidLeft} min left to do it yourself`}</Text>
               <Pills items={VOID_REASONS.map((r) => ({ key: r, label: r, toggle: true }))} value={voidChip} onPick={setVoidChip} off={voidBusy} />
-              <TextInput style={payStyles.input} value={voidText} onChangeText={setVoidText} maxLength={400} placeholder="What happened"
+              <TextInput style={[payStyles.input, payStyles.longInput, voidField]} value={voidText} onChangeText={setVoidText} multiline maxLength={400} placeholder="What happened"
                 placeholderTextColor={colors.fgMutedField} accessibilityLabel="Why it is voided" />
               <Text style={payStyles.sheetSub}>It stays in the list crossed out. The office sees who voided it and why.</Text>
               {voidFailed ? <Text style={payStyles.failed} accessibilityRole="alert">{voidFailed}</Text> : null}

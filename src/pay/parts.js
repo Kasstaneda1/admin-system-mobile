@@ -224,6 +224,7 @@ export const payStyles = StyleSheet.create({
   hint: { paddingHorizontal: 16, paddingTop: 10, fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   text: { fontSize: 16, lineHeight: 22, color: colors.fgSecondary },
   input: { minHeight: 52, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard, fontSize: 17, color: colors.fgDefault },
+  longInput: { paddingVertical: 12 }, // with utils/useLongField.js
 });
 
 const styles = StyleSheet.create({

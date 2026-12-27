@@ -27,6 +27,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../constants/colors';
+import useLongField from '../utils/useLongField';
 import { billAPI, payAPI } from '../services/api';
 import { forgetBill } from '../pay/attempts';
 import { forgetEntry } from '../pay/cardEntry';
@@ -182,6 +183,7 @@ export default function PayScreen({ route, navigation }) {
   // ---------- voiding one's own record ----------
   const [voiding, setVoiding] = useState(null);         // the history row
   const [voidChip, setVoidChip] = useState(null);
+  const voidField = useLongField({ lines: 3 });
   const [voidText, setVoidText] = useState('');
   const [voidBusy, setVoidBusy] = useState(false);
   const [voidFailed, setVoidFailed] = useState(null);
@@ -425,7 +427,7 @@ export default function PayScreen({ route, navigation }) {
             <Text style={payStyles.sheetTitle} accessibilityRole="header">{`Void ${voiding.amount} ${voiding.tip ? 'tip' : voiding.title.split(' · ').pop().toLowerCase()}?`}</Text>
             <Text style={payStyles.sheetSub}>{`${voiding.title.split(' · ')[0]} · ${voiding.voidLeft} min left to do it yourself`}</Text>
             <Pills items={VOID_REASONS.map((r) => ({ key: r, label: r, toggle: true }))} value={voidChip} onPick={setVoidChip} off={voidBusy} />
-            <TextInput style={payStyles.input} value={voidText} onChangeText={setVoidText} maxLength={400} placeholder="What happened"
+            <TextInput style={[payStyles.input, payStyles.longInput, voidField]} value={voidText} onChangeText={setVoidText} multiline maxLength={400} placeholder="What happened"
               placeholderTextColor={colors.fgMutedField} accessibilityLabel="Why it is voided" />
             <Text style={payStyles.sheetSub}>It stays in the history crossed out. The office sees who voided it and why.</Text>
             {voidFailed ? <Text style={payStyles.failed} accessibilityRole="alert">{voidFailed}</Text> : null}

@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
+import { LONG_TEXT } from '../utils/longField';
 import Icon from '../myDay/Icon';
 import { TopBar } from './parts';
 import { TEXT_MAX, THIS_BILL_ONLY, countText } from './lineText';
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgCard },
   editBody: { flex: 1, padding: 16, gap: 10 },
   editFor: { fontSize: 15, fontWeight: '700', color: colors.fgSecondary },
-  editField: { flex: 1, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, fontSize: 17, lineHeight: 24, color: colors.fgDefault },
+  editField: { flex: 1, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.borderControl, ...LONG_TEXT, color: colors.fgDefault },
   editFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   count: { fontSize: 13, fontWeight: '600', color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
 });

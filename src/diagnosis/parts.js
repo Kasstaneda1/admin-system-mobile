@@ -5,6 +5,7 @@
 import React from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
+import useLongField from '../utils/useLongField';
 import Icon from '../myDay/Icon';
 import { Sheet } from '../myDay/visitBar';
 import { DIAGNOSIS_HINT, DIAGNOSIS_MAX, LOCKED_HINT, diagnosisLength, diagnosisReady } from './model';
@@ -75,6 +76,7 @@ export function DiagnosisBody({ block, blocked = null, changed = null, onPress }
 // theirs; mine: this text after «Keep their text», not saved — onAddMine puts it below theirs
 export function DiagnosisSheet({ visible, mode, text, current, sending, failure, conflict, mine = null, bottom, onChangeText, onSave, onUseTheirs, onSaveMine, onAddMine, onClose }) {
   const adding = mode === 'add';
+  const long = useLongField();
   const ready = diagnosisReady(mode, text, current);
   const off = !!sending || !ready;
   const length = diagnosisLength(text);
@@ -87,7 +89,7 @@ export function DiagnosisSheet({ visible, mode, text, current, sending, failure,
           {adding ? null : <PrintedPill />}
         </View>
         <Text style={s.sub}>{adding ? LOCKED_HINT : 'The customer will see this on the bill.'}</Text>
-        <TextInput style={s.field} value={text} onChangeText={onChangeText} multiline autoFocus={!conflict} editable={!sending}
+        <TextInput style={[s.field, long]} value={text} onChangeText={onChangeText} multiline autoFocus={!conflict} editable={!sending}
           maxLength={DIAGNOSIS_MAX} placeholder={adding ? 'What should be added?' : DIAGNOSIS_HINT} placeholderTextColor={colors.fgMutedField}
           textAlignVertical="top" accessibilityLabel={adding ? 'Addition to the diagnosis' : 'Diagnosis'} />
         {length > DIAGNOSIS_MAX - 200 ? <Text style={s.count}>{`${length} / ${DIAGNOSIS_MAX}`}</Text> : null}
@@ -178,7 +180,7 @@ const s = StyleSheet.create({
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   title: { fontSize: 24, fontWeight: '700', color: colors.fgDefault },
   sub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
-  field: { minHeight: 120, maxHeight: 220, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.brandPressed, fontSize: 16, lineHeight: 22, color: colors.fgDefault, backgroundColor: colors.bgCard },
+  field: { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.brandPressed, fontSize: 16, lineHeight: 22, color: colors.fgDefault, backgroundColor: colors.bgCard },
   count: { alignSelf: 'flex-end', marginTop: -4, fontSize: 13, color: colors.fgMutedField },
   conflict: { gap: 4, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   conflictTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },

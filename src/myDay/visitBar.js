@@ -335,6 +335,8 @@ export function FinishSheet({ visible, choices, initial, subtitle, bottom, onFin
   const askPart = chosen === 'estimate_needed';
   // the field is under the choices: once the keyboard is up, bring it into view (simulator check)
   const scroll = useRef(null);
+  // the diagnosis became higher with the text: its last line stays above the keyboard
+  const grew = () => { if (Keyboard.isVisible() && scroll.current) scroll.current.scrollToEnd({ animated: false }); };
   const toField = () => setTimeout(() => scroll.current && scroll.current.scrollToEnd({ animated: true }), 300);
   // the keyboard up (diagnosis, Part needed): the first tap on a choice or a button only puts it
   // away — nothing is chosen and the visit is not finished by a stray tap (myDay/keyboardTap.js)
@@ -383,7 +385,7 @@ export function FinishSheet({ visible, choices, initial, subtitle, bottom, onFin
           })}
         </View>
       )}
-      {field ? <FinishDiagnosisField text={diagnosis.text} failure={diagnosis.failure} sending={saving} required={required} tried={tried} onChangeText={diagnosis.onChangeText} onFocus={toField} /> : null}
+      {field ? <FinishDiagnosisField text={diagnosis.text} failure={diagnosis.failure} sending={saving} required={required} tried={tried} onChangeText={diagnosis.onChangeText} onFocus={toField} onGrow={grew} /> : null}
       {askPart ? (
         <View style={styles.partRow}>
           <View style={styles.partCell}>

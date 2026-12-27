@@ -82,10 +82,13 @@ const NEAR_END_PX = 80;
 export const nearEnd = ({ top, height, content }) => top + height >= content - NEAR_END_PX;
 // The list gets shorter: does it go to its end, to keep the newest messages in sight? Only when they
 // were what the technician was at: scrolled there, writing (keyboard) or opened at the messages.
+// (last — where the newest message begins: writing, it is enough that some of it was in sight).
 // A short estimate is near its end at the top too: opened from Parts, it jumped down when the inset
 // at the top of the phone came a moment later
-export function followsEnd(view, height, { keyboard = false, messages = false } = {}) {
-  return height < view.height && nearEnd(view) && (view.top > 0 || keyboard || messages);
+export function followsEnd(view, height, { keyboard = false, messages = false, last = null } = {}) {
+  if (!(height < view.height)) return false;
+  if (keyboard && last !== null && last < view.top + view.height) return true;
+  return nearEnd(view) && (view.top > 0 || keyboard || messages);
 }
 
 // ---------- messages ----------
