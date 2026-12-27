@@ -20,11 +20,11 @@ import { setUnreadFrom } from '../estimate/unread';
 export function PartCard({ card, onPress }) {
   return (
     <TouchableOpacity style={[styles.card, card.need && styles.cardNeed]} onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={[card.client, card.unread ? 'new messages' : null, card.sub, card.where, card.since, card.act, ...card.parts.map((p) => [p.name, p.number].filter(Boolean).join(' ')), card.partNumber, card.note, card.total ? `Estimate total ${card.total}` : null].filter(Boolean).join(', ')}>
+      accessibilityLabel={[card.client, card.unread ? 'new messages' : null, card.sub, card.where, card.since, card.act, ...card.parts.map((p) => [p.name, p.number].filter(Boolean).join(' ')), card.partNumber ? `Part number ${card.partNumber}` : null, card.note, card.total ? `Estimate total ${card.total}` : null].filter(Boolean).join(', ')}>
       <View>
         <View style={styles.clientRow}>
           {card.unread ? <View style={styles.unread} /> : null}
-          <Text style={styles.client} numberOfLines={2}>{card.client}</Text>
+          <Text style={styles.client} numberOfLines={3}>{card.client}</Text>
         </View>
         {card.sub ? <Text style={styles.sub}>{card.sub}</Text> : null}
       </View>
@@ -43,7 +43,7 @@ export function PartCard({ card, onPress }) {
             {p.number ? <Text style={styles.partNumber}>{`  ${p.number}`}</Text> : null}
           </Text>
         ))}
-        {card.partNumber ? <Text style={[styles.partText, styles.partNumber]}>{card.partNumber}</Text> : null}
+        {card.partNumber ? <Text style={[styles.partText, styles.partNumber, styles.partNumberAll]}>{`Part # ${card.partNumber}`}</Text> : null}
       </View>
       {card.note ? (
         <View style={styles.note}>
@@ -176,6 +176,8 @@ const styles = StyleSheet.create({
   act: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.warningFg },
   partText: { fontSize: 16, lineHeight: 22, color: colors.fgDefault },
   partNumber: { fontSize: 15, color: colors.fgMutedField, fontVariant: ['tabular-nums'] },
+  // one number for all the names: apart from the last name, or it reads as its own
+  partNumberAll: { marginTop: 6 },
   // the office's note: grey words with an icon, no blue box
   note: { flexDirection: 'row', gap: 6 },
   noteIcon: { marginTop: 2 },

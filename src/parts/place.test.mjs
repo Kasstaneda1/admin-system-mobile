@@ -91,3 +91,10 @@ test('the office moved the status back: a step ahead shows no day, even if the s
   const steps = stepsOf({ status: 'in_transit', date: '2026-12-18', status_since: '2026-12-22T15:00:00Z', status_dates: [{ status: 'in_transit', at: '2026-12-22T15:00:00Z' }, { status: 'arrived', at: '2026-12-21T15:00:00Z' }] }, '2026-12-27');
   assert.deepEqual(steps.find((s) => s.key === 'arrived'), { key: 'arrived', word: 'Arrived', icon: 'store', state: 'todo', date: null });
 });
+
+test('Scheduled before the technician has the part: the steps the part has not made are not done', () => {
+  const states = (part_where) => stepsOf({ status: 'scheduled', part_where }, '2026-12-27').map((s) => s.state).join(' ');
+  assert.equal(states('at_office'), 'done done done done todo now todo');
+  assert.equal(states('not_arrived'), 'done done done todo todo now todo');
+  for (const where of ['on_board', 'unknown', null, undefined]) assert.equal(states(where), 'done done done done done now todo');
+});

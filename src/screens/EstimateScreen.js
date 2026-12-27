@@ -49,6 +49,7 @@ import { logError } from '../utils/logError';
 const OFFLINE_TEXT = 'No connection. Your message goes out when you are back online.';
 const NEAR_BOTTOM_PX = 80;
 const HIGHLIGHT_MS = 2000;
+const LARGE_FONT = 1.4; // the iPhone's font from here on: two texts of a row go one under another
 const CHAT_ART = {
   fill: require('../../assets/art/chat-fill.png'),
   line: require('../../assets/art/chat-line.png'),
@@ -413,7 +414,7 @@ export default function EstimateScreen({ route, navigation }) {
                         {p.number ? <Text style={styles.partNumber}>{`Part # ${p.number}`}</Text> : null}
                       </View>
                     ))}
-                    {head.parts.number ? <Text style={styles.partNumber} accessibilityLabel={`Part number ${head.parts.number}`}>{`Part # ${head.parts.number}`}</Text> : null}
+                    {head.parts.number ? <Text style={[styles.partNumber, styles.partNumberAll]} accessibilityLabel={`Part number ${head.parts.number}`}>{`Part # ${head.parts.number}`}</Text> : null}
                   </View>
                 )}
               </View>
@@ -478,7 +479,7 @@ export default function EstimateScreen({ route, navigation }) {
 // The customer, «Messages · N», the appliance with its model. With a large font of the iPhone
 // «Messages» goes under the name: beside it the name broke into pieces of five letters
 function Head({ head, count, onJump }) {
-  const large = useWindowDimensions().fontScale > 1.4;
+  const large = useWindowDimensions().fontScale > LARGE_FONT;
   return (
     <View style={styles.head}>
       <View style={large ? null : styles.headRow}>
@@ -499,6 +500,7 @@ function Head({ head, count, onJump }) {
 // orange bar — only when the technician has to act
 function StatusCard({ place, steps, lit }) {
   const [open, setOpen] = useState(false);
+  const large = useWindowDimensions().fontScale > LARGE_FONT;
   const { next } = place;
   return (
     <View style={[styles.status, lit && styles.statusLit]}>
@@ -534,8 +536,10 @@ function StatusCard({ place, steps, lit }) {
           {steps.map((s) => (
             <View key={s.key} style={styles.step} accessible accessibilityLabel={[s.word, s.state === 'todo' ? 'not yet' : s.state === 'now' ? 'now' : 'done', s.date].filter(Boolean).join(', ')}>
               <Icon name={s.icon} size={22} color={s.state === 'todo' ? colors.fgSecondary : colors.brand} />
-              <Text style={[styles.stepWord, s.state !== 'todo' && styles.stepPassed, s.state === 'now' && styles.stepNow]}>{s.word}</Text>
-              {s.date ? <Text style={[styles.stepDate, s.state === 'now' && styles.stepNow]}>{s.date}</Text> : null}
+              <View style={[styles.stepText, large && styles.stepTextLarge]}>
+                <Text style={[styles.stepWord, large && styles.stepWordLarge, s.state !== 'todo' && styles.stepPassed, s.state === 'now' && styles.stepNow]}>{s.word}</Text>
+                {s.date ? <Text style={[styles.stepDate, s.state === 'now' && styles.stepNow]}>{s.date}</Text> : null}
+              </View>
             </View>
           ))}
         </View>
@@ -668,6 +672,9 @@ const styles = StyleSheet.create({
   up: { transform: [{ rotate: '180deg' }] },
   steps: { paddingHorizontal: 16, paddingBottom: 8 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  stepText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepTextLarge: { flexDirection: 'column', alignItems: 'flex-start', gap: 0, paddingVertical: 4 },
+  stepWordLarge: { flex: 0 },
   stepWord: { flex: 1, fontSize: 16, color: colors.fgSecondary },
   stepPassed: { color: colors.fgDefault },
   stepNow: { fontWeight: '700', color: colors.fgDefault },
@@ -675,10 +682,12 @@ const styles = StyleSheet.create({
 
   parts: { paddingHorizontal: 16, paddingBottom: 16 },
   partName: { fontSize: 17, lineHeight: 23, fontWeight: '600', color: colors.fgDefault },
-  partNumber: { marginTop: 2, marginBottom: 4, fontSize: 15, lineHeight: 20, color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
+  partNumber: { marginTop: 2, marginBottom: 8, fontSize: 15, lineHeight: 20, color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
+  // one number for all the names: apart from the last name, or it reads as its own
+  partNumberAll: { marginTop: 8, marginBottom: 4 },
 
   note: { paddingHorizontal: 16, paddingBottom: 12 },
-  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: 52, paddingHorizontal: 16, paddingBottom: 4 },
+  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: 36, paddingHorizontal: 16, paddingBottom: 4 },
   totalLabel: { fontSize: 16, color: colors.fgSecondary },
   totalValue: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
 
