@@ -8,7 +8,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState } from 'react-native';
 import { authAPI, session } from '../services/api';
 import { forgetDevice } from '../push/push';
-import { NOTICE, checkDue, profileFromMe } from './model';
+import { checkDue, endNotice, profileFromMe } from './model';
+import { keptWords } from './typed';
 
 const AuthContext = createContext(null);
 
@@ -36,9 +37,11 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const stopListening = session.onEnd((reason) => {
+    const stopListening = session.onEnd((reason, who) => {
       checking.current = false; // a check cut off by the end never answers
-      setState({ status: 'signedOut', user: null, notice: NOTICE[reason] || null });
+      // the screens are still there: what was being written is kept before they go
+      const kept = reason === 'expired' && !!who && keptWords.keep(who.id);
+      setState({ status: 'signedOut', user: null, notice: endNotice(reason, kept) });
     });
     let alive = true;
     session.load().then(
@@ -60,6 +63,7 @@ export function AuthProvider({ children }) {
   const signIn = useCallback(async (data) => {
     await session.signIn({ accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user });
     checking.current = false;
+    keptWords.forUser(data.user.id);
     setState({ status: 'signedIn', user: data.user, notice: null });
     // GET /api/me at once: the sign in's answer has no permissions (src/perms), and what the
     // screens hide by them (money, the customer's contacts) follows them from the first screen
@@ -71,6 +75,7 @@ export function AuthProvider({ children }) {
   // (session.signOut keeps the new session then)
   const signOut = useCallback(async () => {
     checking.current = false;
+    keptWords.drop();
     setState({ status: 'signedOut', user: null, notice: null });
     await session.signOut({ before: forgetDevice });
   }, []);

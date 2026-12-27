@@ -559,3 +559,17 @@ test('authHeader: a refresh refused ends the session, no header', async () => {
   assert.equal(await w.session.authHeader(), null);
   assert.equal(await endOf(w), 'expired');
 });
+
+test('the end tells whose session it was (what they were writing is kept for them)', async () => {
+  const w = world({ accessLeftMs: -1000 });
+  await w.session.load();
+  w.server.refreshAnswer = { status: 401, data: { error: 'Invalid refresh token' } };
+  const user = w.store.kept.user;
+  let who = null;
+  w.session.onEnd((reason, ended) => { who = ended; });
+  w.api.get('/api/a');
+  assert.equal(await endOf(w), 'expired');
+  await tick(1);
+  assert.ok(user && user.id);
+  assert.equal(who.id, user.id);
+});

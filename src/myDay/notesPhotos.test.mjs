@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  NOTE_MAX, NOTE_CHIPS, canAddExtras, cleanNote, noteToSend, noteLength, noteReady, withChip, noteRequest, noteBody, noteError,
+  NOTE_MAX, NOTE_CHIPS, canAddExtras, cleanNote, noteToSend, noteLength, noteReady, withChip, noteRequest, requestOf, noteBody, noteError,
   photoFile, photosOf, photoPath, photosTitle, photoError, photoMoment, photoSource,
 } from './notesPhotos.js';
 import { nowWall } from './model.js';
@@ -108,4 +108,12 @@ test('a photo on the screen: the address, the token, never from the phone\'s cac
   assert.deepEqual(photoSource(uri, { Authorization: 'Bearer t' }), { uri, headers: { Authorization: 'Bearer t' }, cache: 'reload' });
   // no token (yet): no header at all, not a null one
   assert.deepEqual(photoSource(uri, null), { uri, headers: undefined, cache: 'reload' });
+});
+
+test('requestOf: the same id for the same text after a new sign in, without the state of the send', () => {
+  const kept = requestOf({ text: 'Gate code 4411', requestId: 'r1', sending: true, failed: null });
+  assert.deepEqual(kept, { text: 'Gate code 4411', requestId: 'r1' });
+  assert.equal(noteRequest(kept, 'Gate code 4411').requestId, 'r1');
+  assert.notEqual(noteRequest(kept, 'Gate code 4412').requestId, 'r1');
+  assert.equal(requestOf(null), null);
 });

@@ -61,7 +61,7 @@ import { BillRow } from '../bill/ThreeParts';
 import { SendSheet } from '../bill/CopyParts';
 import { copyRequired } from '../bill/copy';
 import { nextTodayOf } from '../myDay/access';
-import { canAddExtras, noteBody, noteError, noteReady, noteRequest, photoError, photoFile, photosOf, photosTitle } from '../myDay/notesPhotos';
+import { NOTE_NOT_SAVED, canAddExtras, noteBody, noteError, noteReady, noteRequest, requestOf, photoError, photoFile, photosOf, photosTitle } from '../myDay/notesPhotos';
 import { ExtrasRow, NoteSheet, PhotoGrid, PhotoSheet, PhotoViewer } from '../myDay/visitExtras';
 import { SEEN_REST_MS, onScreen, seenError, toSend } from '../myDay/officeSeen';
 import { billError, billTile, canBill, draftedFrom, knownOf, overApproval } from '../bill/model';
@@ -77,6 +77,8 @@ import { diagnosisBlock, diagnosisOf, finishAsksDiagnosis, finishDiagnosisChange
 import { estimateRequestOf } from '../myDay/estimateRequest';
 import { DiagnosisBody, DiagnosisHead, DiagnosisSheet } from '../diagnosis/parts';
 import { useDiagnosis } from '../diagnosis/useDiagnosis';
+import { keptWords } from '../session/typed';
+import useTyped from '../session/useTyped';
 
 export default function VisitScreen({ route, navigation }) {
   const { id, visit: fromList = null, n = null, savedAt: listSavedAt = null, skew: skewIn = 0, fresh = null } = route.params || {};
@@ -549,12 +551,14 @@ export default function VisitScreen({ route, navigation }) {
   const [finishPick, setFinishPick] = useState(null);
   const reopenFinish = useRef(null);
   const openFinish = useCallback(() => {
-    setFinishText((diagCurrent && diagCurrent.text) || '');
+    const back = keptWords.take(`finish:${id}`);
+    setFinishText(back ? back.text : (diagCurrent && diagCurrent.text) || '');
     setFinishFailure(null);
     setFinishPick(null);
-    diag.startFinish();
+    diag.startFinish(back ? back.base : null);
     setFinishOpen(true);
-  }, [diagCurrent, diag]);
+  }, [id, diagCurrent, diag]);
+  useTyped(`finish:${id}`, () => (finishOpen && shown && finishDiagnosisChanged(shown.visit, finishText) ? { text: finishText, base: diag.writtenOn() } : null));
   // «Take a deposit» under Deposit taken: the sheet goes, the usual Deposit screen opens; back
   // from it (a deposit taken or not), the sheet opens again with the same choice and the typed
   // diagnosis — the visit is fresh by then (the focus loads it), so the line is gone once a
@@ -660,6 +664,15 @@ export default function VisitScreen({ route, navigation }) {
   const [noteText, setNoteText] = useState('');
   const [noteSend, setNoteSend] = useState(null);
   const savingNote = useRef(false);
+  const noteShown = useRef(false);
+  noteShown.current = noteOpen;
+  // what was being written when the session ended is back in the field (session/typed.js)
+  const openNote = () => {
+    const back = keptWords.take(`note:${id}`);
+    if (back && !noteText.trim()) { setNoteText(back.text); setNoteSend(back.send); }
+    setNoteOpen(true);
+  };
+  useTyped(`note:${id}`, () => (noteText.trim() ? { text: noteText, send: requestOf(noteSend) } : null));
 
   const saveNote = useCallback(async () => {
     if (savingNote.current || gone.current || !noteReady(noteText)) return;
@@ -691,6 +704,8 @@ export default function VisitScreen({ route, navigation }) {
       } else {
         if (failed.kind === 'failed') logError('Error saving a visit note:', error);
         setNoteSend({ ...request, sending: false, failed: failed.text });
+        // the sheet was closed meanwhile: the text waits in it, and the technician knows
+        if (!noteShown.current) Alert.alert(...NOTE_NOT_SAVED);
       }
     } finally {
       savingNote.current = false;
@@ -1158,7 +1173,7 @@ export default function VisitScreen({ route, navigation }) {
                 <Text style={styles.noteText}>{note.text}</Text>
               </View>
             ))}
-            {extras ? <ExtrasRow blocked={blocked} onNote={() => setNoteOpen(true)} onPhoto={() => setPhotoSheet(true)} /> : null}
+            {extras ? <ExtrasRow blocked={blocked} onNote={openNote} onPhoto={() => setPhotoSheet(true)} /> : null}
           </Section>
 
           {diagBlock && !closedNow ? (
@@ -1190,7 +1205,7 @@ export default function VisitScreen({ route, navigation }) {
           onPress={press}
           onRetry={() => pending && send(pending)}
           onCancel={() => { setPending(null); setFailure(null); }}
-          onNote={extras ? () => setNoteOpen(true) : null}
+          onNote={extras ? openNote : null}
           bill={billButton} billLink={billLink} steps={steps} onStep={stepPress}
           three={three} threeNext={threeNext} threeBusy={threeBusy} threeFailure={threeFail} onThree={pressThree}
           onSkip={busy.current || pending ? null : openSkip} hint={nowHint} takeMain={depositMain} />

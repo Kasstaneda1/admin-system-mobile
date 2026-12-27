@@ -21,6 +21,12 @@ export const NOTICE = {
   blocked: 'Your account was turned off. Please contact the office.',
   expired: 'Your session has ended. Please sign in again.',
 };
+// Something was being written when it ended (typed.js): it was not saved, and it is not lost
+const KEPT = 'What you were writing is not saved yet, but it is kept: open it again after you sign in.';
+export function endNotice(reason, kept) {
+  if (!NOTICE[reason]) return null;
+  return kept && reason === 'expired' ? `${NOTICE.expired} ${KEPT}` : NOTICE[reason];
+}
 
 // The server's answers. Since backend #132 each refusal has a machine `code` next to its text.
 // The code decides whenever there is one, even one the app does not know; the server's words

@@ -139,7 +139,7 @@ export function TellSheet({ visible, hint, client, own, onChangeOwn, sending, fa
         <Text style={s.sendText}>{failure ? 'Try again' : 'Send to the office'}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={s.cancel} onPress={onClose} accessibilityRole="button">
-        <Text style={s.cancelText}>Cancel</Text>
+        <Text style={s.cancelText}>{sending ? 'Close' : 'Cancel'}</Text>
       </TouchableOpacity>
     </Sheet>
   );

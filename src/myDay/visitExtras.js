@@ -44,7 +44,7 @@ export function NoteSheet({ visible, text, sending, failure, bottom, onChangeTex
   const off = sending || !ready;
   const length = noteLength(text);
   return (
-    <Sheet visible={visible} onClose={sending ? () => {} : onClose} bottom={bottom} keyboard>
+    <Sheet visible={visible} onClose={onClose} bottom={bottom} keyboard>
       <ScrollView {...sight.list} contentContainerStyle={s.sheetList}>
         <Text style={s.title} accessibilityRole="header">Add a note</Text>
         <Text style={s.sub}>The office and the next technician will see it.</Text>
@@ -76,8 +76,9 @@ export function NoteSheet({ visible, text, sending, failure, bottom, onChangeTex
           </>
         )}
       </TouchableOpacity>
-      <TouchableOpacity style={s.plain} onPress={onClose} disabled={!!sending} accessibilityRole="button">
-        <Text style={s.plainText}>Cancel</Text>
+      {/* a save may wait a minute for a silent server: the sheet closes, the save goes on */}
+      <TouchableOpacity style={s.plain} onPress={onClose} accessibilityRole="button">
+        <Text style={s.plainText}>{sending ? 'Close' : 'Cancel'}</Text>
       </TouchableOpacity>
     </Sheet>
   );

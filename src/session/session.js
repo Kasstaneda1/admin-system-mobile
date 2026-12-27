@@ -82,9 +82,10 @@ export function createSession({ store, http, now = () => Date.now(), sleep = pau
     generation += 1;
     inFlight = null;
     tokens = EMPTY;
+    const who = user;
     user = null;
     await store.clear().catch(() => {});
-    for (const listener of endListeners) listener(reason);
+    for (const listener of endListeners) listener(reason, who);
   }
 
   // Sign out: kept tokens go at once, then the server revokes the refresh token if it can be

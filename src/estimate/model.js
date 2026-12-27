@@ -214,6 +214,20 @@ export function entriesOf(outbox, estimateId, userId) {
   return (Array.isArray(outbox) ? outbox : []).filter((p) => p && p.estimateId === String(estimateId) && p.userId === (userId === null || userId === undefined ? null : String(userId)));
 }
 
+// What this technician wrote and the server has not taken, when the session ends (the kept
+// messages go with it): the unsent messages of this estimate and the text in the field, one
+// under another, with the people picked; null when there is nothing
+export function unsentOf(text, pending, picked) {
+  const waiting = Array.isArray(pending) ? pending : [];
+  const all = [...waiting.map((p) => p.text), text].map((x) => String(x || '').trim()).filter(Boolean).join('\n');
+  if (!all) return null;
+  const people = [];
+  [...waiting.flatMap((p) => p.mentions || []), ...(picked || [])].forEach((m) => {
+    if (!people.some((x) => x.user_id === m.user_id)) people.push(m);
+  });
+  return { text: all, picked: people };
+}
+
 // The entries the server already has: each matched to its own comment (two same texts sent
 // twice stay two). Answers { delivered: [keys], left: [entries] }.
 export function settle(entries, comments, meId) {

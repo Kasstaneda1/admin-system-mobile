@@ -19,12 +19,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../constants/colors';
 import { myDayAPI } from '../services/api';
 import { logError } from '../utils/logError';
+import { keptWords } from '../session/typed';
+import useTyped from '../session/useTyped';
 import { useAuth } from '../session/AuthContext';
 import { nowWall, skewOf } from '../myDay/model';
 import { markerGroups, regionOf, routeLinks, routeNoteText, routeNoticeText, routeView } from '../myDay/route';
 import { loadMaps } from '../myDay/mapsModule';
 import { keepRoute, keptRoute, markHint, marksOf } from '../myDay/routeMarks';
-import { noteBody, noteError, noteRequest } from '../myDay/notesPhotos';
+import { NOTE_NOT_SENT, noteBody, noteError, noteRequest, requestOf } from '../myDay/notesPhotos';
 import { openRoute } from '../myDay/phoneLinks';
 import { NoticeBar } from '../myDay/parts';
 import { HintBox, HomeMissing, HomeRow, StopDot, StopRow, TellSheet } from '../myDay/routeParts';
@@ -125,10 +127,23 @@ export default function RouteScreen({ route: nav, navigation }) {
   const [own, setOwn] = useState('');
   const [send, setSend] = useState(null);              // { text, requestId, sending, failed }
   const busy = useRef(false);
-  const openTell = (hint) => { setTell(hint); setOwn(''); setSend(null); };
+  const telling = useRef(null);                        // the hint on its way to the server
+  const shown = useRef(null);                          // the sheet's hint now, or null once closed
+  shown.current = tell;
+  const openTell = (hint) => {
+    // closed while it was being sent: the same sheet, still sending
+    if (busy.current && telling.current) { setTell(telling.current); return; }
+    const back = keptWords.take(`tell:${hint.key}`);
+    setTell(hint);
+    setOwn(back ? back.own : '');
+    setSend(back ? back.send : null);
+  };
+  const about = tell || telling.current;               // closed while it is being sent: its words too
+  useTyped(`tell:${about ? about.key : null}`, () => ((tell || telling.current) && own.trim() ? { own, send: requestOf(send) } : null));
   const sendTell = useCallback(async () => {
     if (!tell || busy.current) return;
     busy.current = true;
+    telling.current = tell;
     const request = noteRequest(send, routeNoteText(tell, own), Date.now() + skew.current);
     setSend({ ...request, sending: true, failed: null });
     try {
@@ -142,6 +157,11 @@ export default function RouteScreen({ route: nav, navigation }) {
       if (failed.kind === 'offline' || failed.kind === 'failed') {
         if (failed.kind === 'failed') logError('Error sending a route note:', error);
         setSend({ ...request, sending: false, failed: failed.text });
+        // the sheet was closed meanwhile: say it, and keep the words for the next time
+        if (!shown.current) {
+          keptWords.put(`tell:${tell.key}`, { own, send: requestOf(request) });
+          Alert.alert(...NOTE_NOT_SENT);
+        }
       } else {
         // the visit is not the technician's any more, closed or cancelled: the server's words
         setSend(null);
@@ -151,6 +171,7 @@ export default function RouteScreen({ route: nav, navigation }) {
       }
     } finally {
       busy.current = false;
+      telling.current = null;
     }
   }, [tell, own, send, userId, date, load]);
   const tellClient = tell && view ? (view.stops.find((st) => st.visitId === tell.noteVisitId) || {}).client : null;
@@ -259,7 +280,7 @@ export default function RouteScreen({ route: nav, navigation }) {
 
       <TellSheet visible={!!tell} hint={tell} client={tellClient} own={own} onChangeOwn={setOwn}
         sending={!!(send && send.sending)} failure={send ? send.failed : null} bottom={insets.bottom}
-        onSend={sendTell} onClose={() => { if (!busy.current) { setTell(null); setSend(null); } }} />
+        onSend={sendTell} onClose={() => { setTell(null); if (!busy.current) setSend(null); }} />
     </SafeAreaView>
   );
 }

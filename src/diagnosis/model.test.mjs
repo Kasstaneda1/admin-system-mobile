@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   DIAGNOSIS_MAX, DIAGNOSIS_HINT, LOCKED_HINT, diagnosisOf, canWriteDiagnosis, whenText, diagnosisBlock, diagnosisToSend,
   diagnosisReady, diagnosisRequest, diagnosisBody, diagnosisError, conflictOf, finishAsksDiagnosis, finishDiagnosisChanged,
-  billDiagnosis, previewDiagnosis, readOnlyDiagnosis,
+  billDiagnosis, previewDiagnosis, readOnlyDiagnosis, diagnosisBack, diagnosisKept,
 } from './model.js';
 
 const TEXT = 'Compressor start relay failed; fridge not cooling.';
@@ -237,4 +237,30 @@ test('readOnlyDiagnosis: the diagnosis of another visit\'s draft is shown, not e
   assert.deepEqual([read.text, read.addenda, read.mode, read.opens, read.button, read.hint], [block.text, block.addenda, null, null, null, null]);
   assert.equal(readOnlyDiagnosis(billDiagnosis({ status: 'draft', diagnosis: D({ text: null }) })).button, null);
   assert.equal(readOnlyDiagnosis(null), null);
+});
+
+test('the session ends while the diagnosis is written: kept when something new is there', () => {
+  const now = diagnosisOf(visit());
+  const last = { mode: 'edit', text: 'New text', baseVersion: 2, requestId: 'r1' };
+  assert.equal(diagnosisKept({ mode: null }, now), null);
+  assert.equal(diagnosisKept({ mode: 'edit', text: ` ${TEXT} `, base: 2 }, now), null);
+  assert.equal(diagnosisKept({ mode: 'add', text: '  ', base: 2 }, now), null);
+  assert.deepEqual(diagnosisKept({ mode: 'edit', text: 'New text', base: 2, last }, now), { mode: 'edit', text: 'New text', mine: null, base: 2, last });
+  assert.equal(diagnosisKept({ mode: 'edit', text: TEXT, mine: 'My words', base: 2 }, now).mine, 'My words');
+  assert.equal(diagnosisKept({ mode: 'add', text: 'More', base: 2 }, null).text, 'More');
+});
+
+test('back after the sign in: the same text on the same version, Try again with the same id', () => {
+  const now = { ...diagnosisOf(visit()), version: 5 };
+  const last = { mode: 'edit', text: 'New text', baseVersion: 2, requestId: 'r1' };
+  const back = diagnosisBack('edit', { mode: 'write', text: 'New text', mine: null, base: 2, last }, now);
+  assert.deepEqual(back, { text: 'New text', mine: null, base: 2, last });
+  // the office wrote meanwhile (version 5): the old version goes, the server answers with both texts
+  assert.equal(diagnosisRequest(back.last, { mode: 'edit', text: back.text, baseVersion: back.base }).requestId, 'r1');
+});
+
+test('the bill was issued meanwhile: the text becomes an addition; reopened: an addition never goes over the diagnosis', () => {
+  const now = { ...diagnosisOf(visit()), version: 5 };
+  assert.deepEqual(diagnosisBack('add', { mode: 'edit', text: 'New text', base: 2, last: { requestId: 'r1' } }, now), { text: 'New text', mine: null, base: 5, last: null });
+  assert.deepEqual(diagnosisBack('edit', { mode: 'add', text: ' More ', base: 2, last: { requestId: 'r1' } }, now), { text: TEXT, mine: 'More', base: 5, last: null });
 });

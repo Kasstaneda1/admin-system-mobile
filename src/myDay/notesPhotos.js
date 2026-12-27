@@ -55,6 +55,13 @@ export function withChip(text, chip) {
   return [...next].slice(0, NOTE_MAX).join('');
 }
 
+// The request to repeat with the same id, without its state (sending, failed), or null
+export function requestOf(send) {
+  return send && send.requestId ? { text: send.text, requestId: send.requestId } : null;
+}
+// The sheet was closed while it was saving, and the save failed: an alert says so
+export const NOTE_NOT_SAVED = ['Note not saved', 'Your text is kept. Open Add note to try again.'];
+export const NOTE_NOT_SENT = ['Note not sent', 'Your text is kept. Open Tell the office to try again.'];
 // The request of a save: the same id while the text is the same (Try again after no answer
 // must not write the note twice); a changed text is another note, with a new id.
 // last: the previous { text, requestId } or null
