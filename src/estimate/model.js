@@ -6,62 +6,17 @@
 //   GET /api/estimates/:id/comments, POST …/comments { commentText, author_tz, mentions,
 //   client_request_id }, POST …/mark-viewed, GET /api/mentionable (mentions.js). A technician
 //   gets 404 for an estimate that is not theirs.
-//   Not here yet (no data on the server): the visits of the estimate, the diagnosis, dates under
-//   the path (estimate_events).
+//   Not here yet (no data on the server): the visits of the estimate, the diagnosis.
 import { money } from '../salary/model.js';
 import { notifiedLine, segments } from './mentions.js';
-import { partsOf, partnerOf, shortDate } from '../parts/model.js';
-
-// ---------- status ----------
-// The path of an estimate (spec §3.4), with the site's words (its Estimates menu); Thinking,
-// No Answer and Declined stand off it
-export const PATH = ['diagnostics', 'sold', 'in_transit', 'arrived', 'on_board', 'scheduled', 'installed'];
-const OFF_PATH = ['thinking', 'no_answer', 'declined'];
-// [word, tag kind (the calm Tag draws it grey whatever the kind), icon]; the four stages as on Parts
-const STATUS = {
-  diagnostics: ['Diagnostics', 'diagnostics', 'search'],
-  thinking: ['Thinking', 'neutral', 'clock'],
-  no_answer: ['No Answer', 'neutral', 'phone'],
-  declined: ['Declined', 'neutral', 'xcal'],
-  sold: ['Sold', 'deposit', 'doc'],
-  in_transit: ['In Transit', 'onway', 'truck'],
-  arrived: ['Arrived', 'diagnostics', 'store'],
-  on_board: ['On Board', 'done', 'toolbox'],
-  scheduled: ['Scheduled', 'neutral', 'calok'],
-  installed: ['Installed', 'neutral', 'checkc'],
-};
-
-export const statusWord = (status) => (STATUS[status] ? STATUS[status][0] : String(status || ''));
-export function statusTag(status) {
-  const s = STATUS[status];
-  return s ? { kind: s[1], icon: s[2], text: s[0] } : { kind: 'neutral', icon: 'doc', text: String(status || '') };
-}
-
-// The path: one row of seven points, the ones before the status done, the status now; under
-// it one line — seven words do not fit 390 (design est-main): the step before, the status, the
-// step after, «step 3 of 7». Off the path (Thinking, No Answer, Declined, or a status the app
-// does not know): { off: tag }, no points.
-export function pathOf(status) {
-  const at = PATH.indexOf(status);
-  if (at < 0) return { off: statusTag(status), steps: [], line: null };
-  return {
-    off: null,
-    steps: PATH.map((s, i) => ({ key: s, label: statusWord(s), state: i < at ? 'done' : i === at ? 'now' : 'todo' })),
-    line: {
-      before: at > 0 ? statusWord(PATH[at - 1]) : null,
-      now: statusWord(status),
-      after: at < PATH.length - 1 ? statusWord(PATH[at + 1]) : null,
-      step: `step ${at + 1} of ${PATH.length}`,
-    },
-  };
-}
-export const isOffPath = (status) => OFF_PATH.includes(status) || PATH.indexOf(status) < 0;
+import { partLinesOf, partsOf, partnerOf } from '../parts/model.js';
+import { placeOf, shortDate, stepsOf } from '../parts/place.js';
 
 // ---------- the estimate ----------
 const clean = (value) => (value === null || value === undefined ? '' : String(value).trim());
 
-// What is installed or repaired: «Washer» bold, «Samsung WF45R6100AW» under it (design
-// est-main); the office writes it in one field, «Washer · Samsung …» or on two lines
+// What is installed or repaired: the appliance and its model; the office writes it in one field,
+// «Washer · Samsung …» or on two lines
 export function whatOf(name) {
   const text = clean(name);
   if (!text) return null;
@@ -70,24 +25,28 @@ export function whatOf(name) {
 }
 
 // The top of the screen and its blocks (spec §3). total: null when the server gives none
-// (the owner may hide it from technicians, question Т-1), so the block goes.
-export function headOf(estimate, { me = null, thisYear } = {}) {
+// (the owner may hide it from technicians, question Т-1), so the block goes. place, steps — the
+// status card (parts/place.js); the estimate's own date is on the step Diagnostics, and off the
+// path, where there are no steps, in the line under the customer. today — 'YYYY-MM-DD'.
+export function headOf(estimate, { me = null, today } = {}) {
   const e = estimate || {};
   const parts = partsOf(e);
   const hasTotal = e.total !== null && e.total !== undefined && e.total !== '';
+  const what = whatOf(e.name);
+  const partner = partnerOf(e, me);
+  const steps = stepsOf(e, today);
   return {
     id: e.id,
     number: clean(e.number) || 'Estimate',
-    tag: statusTag(e.status),
     client: clean(e.client) || 'N/A',
-    date: shortDate(e.date, thisYear),
-    what: whatOf(e.name),
-    parts,
+    sub: [what && what.main, what && what.sub, partner ? `with ${partner}` : null, steps.length ? null : shortDate(e.date, Number(String(today).slice(0, 4)))]
+      .filter(Boolean).join(' · '),
+    place: placeOf(e, today),
+    steps,
+    parts: partLinesOf(parts),
     noPart: parts.length === 0,
-    partner: partnerOf(e, me),
     note: clean(e.admin_notes) || null,
     total: hasTotal ? money(e.total) : null,
-    path: pathOf(e.status),
     unread: e.has_unread_comments === true,
   };
 }
@@ -107,7 +66,7 @@ export function estimateError(error) {
 }
 
 // Where the screen opens (spec §2): from the bell M1 — at the messages, on that comment;
-// T7 — the top, the Arrived point marked; E1, a visit, Parts — the top
+// T7 — the top, the status card marked; E1, a visit, Parts — the top
 export function landingOf(params = {}) {
   const p = params || {};
   const commentId = p.commentId !== undefined && p.commentId !== null ? String(p.commentId) : null;

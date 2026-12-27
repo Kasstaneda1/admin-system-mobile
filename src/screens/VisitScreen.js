@@ -323,7 +323,7 @@ export default function VisitScreen({ route, navigation }) {
   }, [navigation, id, shown, over]);
   const drafted = tile && card && card.state === 'closed' && known && known.status === 'draft' ? draftedFrom(known.bill) : null;
   // D3: the estimate this visit asked for (Estimate needed), when the technician may open it
-  const estimateRequest = shown ? estimateRequestOf(shown.visit) : null;
+  const estimateRequest = shown ? estimateRequestOf(shown.visit, nowWall(Date.now(), skew.current).date) : null;
   // «Open the bill»: a draft or an issued bill opens as it is; none yet: the server drafts it
   const openBill = useCallback(() => {
     if (!shown) return;
@@ -1084,11 +1084,12 @@ export default function VisitScreen({ route, navigation }) {
             {drafted ? <Box kind="info" icon="doc" title={drafted.title} text={drafted.text} style={styles.drafted} /> : null}
             {estimateRequest ? (
               <TouchableOpacity style={styles.estReq} onPress={() => navigation.navigate('Estimate', { id: estimateRequest.id, from: 'Visit' })}
-                accessibilityRole="button" accessibilityLabel={`${estimateRequest.title}, ${estimateRequest.line}`}>
+                accessibilityRole="button" accessibilityLabel={[estimateRequest.title, estimateRequest.line, estimateRequest.act].filter(Boolean).join(', ')}>
                 <Icon name="doc" size={22} color={colors.fgSecondary} />
                 <View style={styles.billTileBody}>
                   <Text style={styles.estReqTitle}>{estimateRequest.title}</Text>
                   <Text style={styles.estReqLine}>{estimateRequest.line}</Text>
+                  {estimateRequest.act ? <Text style={styles.estReqAct}>{estimateRequest.act}</Text> : null}
                 </View>
                 <Icon name="chev" size={20} color={colors.fgSecondary} />
               </TouchableOpacity>
@@ -1319,7 +1320,8 @@ const styles = StyleSheet.create({
   // calm: white, a grey 1 pt frame (no indigo)
   estReq: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginTop: 12, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   estReqTitle: { fontSize: 16, fontWeight: '700', color: colors.fgDefault },
-  estReqLine: { fontSize: 14, color: colors.fgSecondary },
+  estReqLine: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
+  estReqAct: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.warningFg },
   billTileTitle: { fontSize: 17, fontWeight: '700', color: colors.fgDefault },
   billTileLine: { fontSize: 15, fontWeight: '600', color: colors.brandPressed },
   billTileOnFill: { color: colors.fgOnFill },

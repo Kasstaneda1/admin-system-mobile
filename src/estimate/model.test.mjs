@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  EMPTY_MESSAGES, PATH, SKEW_MS, lastCommentId, lastOtherKey, commentBody, commentMs, entriesOf, estimateError, estimateOf, headOf, isOffPath, landingOf,
-  messageReady, messageToSend, messagesOf, newEntry, newMessagesText, newSince, pathOf, roleWord, sendFailure, settle,
-  statusTag, statusWord, unreadCount, whatOf, withEntry, withState, withoutKeys,
+  EMPTY_MESSAGES, SKEW_MS, lastCommentId, lastOtherKey, commentBody, commentMs, entriesOf, estimateError, estimateOf, headOf, landingOf,
+  messageReady, messageToSend, messagesOf, newEntry, newMessagesText, newSince, roleWord, sendFailure, settle,
+  unreadCount, whatOf, withEntry, withState, withoutKeys,
 } from './model.js';
 
 // An estimate as GET /api/estimates/:id answers a technician (TECHNICIAN_ESTIMATE_FIELDS)
@@ -17,61 +17,36 @@ const C = (id, userId, name, role, text, utc, extra = {}) => ({
   id, estimate_id: 14, user_id: userId, user_name: name, user_role: role, comment_text: text, created_at: utc.replace('T', ' ').replace('Z', ''), created_at_utc: utc, author_tz: 'America/New_York', ...extra,
 });
 
-test('the path: seven points, the ones before done, the status now', () => {
-  assert.deepEqual(PATH, ['diagnostics', 'sold', 'in_transit', 'arrived', 'on_board', 'scheduled', 'installed']);
-  const p = pathOf('arrived');
-  assert.equal(p.off, null);
-  assert.deepEqual(p.steps.map((s) => s.state), ['done', 'done', 'done', 'now', 'todo', 'todo', 'todo']);
-  assert.deepEqual(p.steps.map((s) => s.label), ['Diagnostics', 'Sold', 'In Transit', 'Arrived', 'On Board', 'Scheduled', 'Installed']);
-  assert.deepEqual(p.line, { before: 'In Transit', now: 'Arrived', after: 'On Board', step: 'step 4 of 7' });
-  assert.deepEqual(pathOf('diagnostics').line, { before: null, now: 'Diagnostics', after: 'Sold', step: 'step 1 of 7' });
-  assert.equal(pathOf('installed').line.after, null);
-  assert.deepEqual(pathOf('diagnostics').steps.map((s) => s.state)[0], 'now');
-  assert.deepEqual(pathOf('installed').steps.map((s) => s.state).slice(-2), ['done', 'now']);
-});
-
-test('Thinking, No answer, Declined and an unknown status: a tag instead of the path', () => {
-  for (const s of ['thinking', 'no_answer', 'declined']) {
-    const p = pathOf(s);
-    assert.deepEqual(p.steps, []);
-    assert.equal(p.line, null);
-    assert.equal(p.off.text, statusWord(s));
-    assert.equal(isOffPath(s), true);
-  }
-  assert.equal(statusWord('no_answer'), 'No Answer');
-  assert.equal(statusTag('thinking').icon, 'clock');
-  assert.deepEqual(pathOf('weird').off, { kind: 'neutral', icon: 'doc', text: 'weird' });
-  assert.equal(isOffPath('sold'), false);
-  assert.deepEqual(statusTag('arrived'), { kind: 'diagnostics', icon: 'store', text: 'Arrived' });
-});
-
-test('the head: number, status, customer, date, what, parts, note, total; the partner from my side', () => {
-  const h = headOf(EST, { me: 'Ivan Petrov', thisYear: 2026 });
+test('the head: number, customer, the appliance with the partner, the status card, parts, note, total', () => {
+  const o = { me: 'Ivan Petrov', today: '2026-11-20' };
+  const h = headOf({ ...EST, status_since: '2026-11-18T15:00:00.000Z', status_dates: [], part_where: 'at_office' }, o);
   assert.equal(h.number, 'EST-202611-014');
-  assert.equal(h.tag.text, 'Arrived');
   assert.equal(h.client, 'Patel S.');
-  assert.equal(h.date, 'Nov 12');
-  assert.deepEqual(h.what, { main: 'Refrigerator', sub: 'Samsung RF28R7351SR' });
-  assert.deepEqual(h.parts.map((p) => [p.name, p.number]), [['Fan motor', 'W11373577'], ['Thermostat', 'WPW10225581']]);
+  assert.equal(h.sub, 'Refrigerator · Samsung RF28R7351SR · with Alex Kim');
+  assert.deepEqual([h.place.word, h.place.where, h.place.since, h.place.need], ['Arrived', 'At the office', 'Since Nov 18 · 2 days', true]);
+  assert.equal(h.steps.length, 7);
+  assert.equal(h.steps[0].date, 'Nov 12');
+  assert.deepEqual(h.parts, { lines: [{ key: '0', name: 'Fan motor', number: 'W11373577' }, { key: '1', name: 'Thermostat', number: 'WPW10225581' }], number: null });
   assert.equal(h.noPart, false);
-  assert.equal(h.partner, 'Alex Kim');
   assert.equal(h.note, 'On the shelf B3.');
   assert.equal(h.total, '$1,234.50');
   assert.equal(h.unread, true);
-  assert.equal(headOf(EST, { me: 'Alex Kim', thisYear: 2026 }).partner, 'Ivan Petrov');
+  assert.equal(headOf(EST, { me: 'Alex Kim', today: '2026-11-20' }).sub, 'Refrigerator · Samsung RF28R7351SR · with Ivan Petrov');
+  // off the path there are no steps: the estimate's date goes under the customer
+  assert.equal(headOf({ ...EST, status: 'thinking' }, o).sub, 'Refrigerator · Samsung RF28R7351SR · with Alex Kim · Nov 12');
 });
 
 test('the head without parts, note, total: «No part yet», no blocks', () => {
-  const h = headOf({ id: 3, status: 'diagnostics', name_parts: '', admin_notes: ' ', total: null, date: '2025-12-01' }, { thisYear: 2026 });
+  const h = headOf({ id: 3, status: 'diagnostics', name_parts: '', admin_notes: ' ', total: null, date: '2025-12-01' }, { today: '2026-11-20' });
   assert.equal(h.number, 'Estimate');
   assert.equal(h.client, 'N/A');
+  assert.equal(h.sub, '');
   assert.equal(h.noPart, true);
   assert.equal(h.note, null);
   assert.equal(h.total, null);
-  assert.equal(h.what, null);
-  assert.equal(h.date, 'Dec 1, 2025');
+  assert.equal(h.steps[0].date, 'Dec 1, 2025');
   assert.equal(h.unread, false);
-  assert.equal(headOf({ id: 4, total: '0' }).total, '$0.00');
+  assert.equal(headOf({ id: 4, total: '0' }, { today: '2026-11-20' }).total, '$0.00');
 });
 
 test('what: one field split into the appliance and its model', () => {
@@ -95,7 +70,7 @@ test('errors: 404 — no longer yours; no answer — offline; else failed', () =
   assert.equal(estimateError({ response: { status: 500 } }).kind, 'failed');
 });
 
-test('landing: M1 at the messages on the comment, T7 marks Arrived, the rest at the top', () => {
+test('landing: M1 at the messages on the comment, T7 marks the status card, the rest at the top', () => {
   assert.deepEqual(landingOf({ commentId: 77 }), { messages: true, commentId: '77', highlight: null });
   assert.deepEqual(landingOf({ focus: 'messages' }), { messages: true, commentId: null, highlight: null });
   assert.deepEqual(landingOf({ highlight: 'arrived' }), { messages: false, commentId: null, highlight: 'arrived' });

@@ -1,7 +1,8 @@
 // Parts (design-mockups/app-salary-parts parts-all, parts-onboard; site technician.html Parts):
 // this technician's estimates with parts in the four stages of the portal — Arrived first and
 // amber (only that stage waits for the technician), then In Transit, On Board, Scheduled. Chips
-// filter by stage; a card opens the estimate (EstimateScreen). A dot on a card: messages from
+// filter by stage; a card says where the part is and since when (design-mockups/parts-status p2) and
+// opens the estimate (EstimateScreen). A dot on a card: messages from
 // the office not read yet; their count goes to the Parts tab (estimate/unread.js).
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -11,7 +12,7 @@ import { partsAPI } from '../services/api';
 import { logError } from '../utils/logError';
 import { useAuth } from '../session/AuthContext';
 import Icon from '../myDay/Icon';
-import { Tag } from '../myDay/parts';
+import { nowWall } from '../myDay/model';
 import { EMPTY, EMPTY_TEXT, cardOf, chipsOf, estimatesOf, groupsOf, partsError, partsQuery } from '../parts/model';
 import { NoData, SalaryFrame, TabTitle } from '../salary/parts';
 import { setUnreadFrom } from '../estimate/unread';
@@ -19,27 +20,30 @@ import { setUnreadFrom } from '../estimate/unread';
 export function PartCard({ card, onPress }) {
   return (
     <TouchableOpacity style={[styles.card, card.need && styles.cardNeed]} onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={[card.client, card.unread ? 'new messages' : null, card.sub, card.tag.text, ...card.parts.map((p) => [p.name, p.number].filter(Boolean).join(' ')), card.note, card.total ? `Estimate total ${card.total}` : null].filter(Boolean).join(', ')}>
-      <View style={styles.l1}>
-        <View style={styles.who}>
-          <View style={styles.clientRow}>
-            {card.unread ? <View style={styles.unread} /> : null}
-            <Text style={styles.client} numberOfLines={1}>{card.client}</Text>
-          </View>
-          {card.sub ? <Text style={styles.sub}>{card.sub}</Text> : null}
+      accessibilityLabel={[card.client, card.unread ? 'new messages' : null, card.sub, card.where, card.since, card.act, ...card.parts.map((p) => [p.name, p.number].filter(Boolean).join(' ')), card.partNumber, card.note, card.total ? `Estimate total ${card.total}` : null].filter(Boolean).join(', ')}>
+      <View>
+        <View style={styles.clientRow}>
+          {card.unread ? <View style={styles.unread} /> : null}
+          <Text style={styles.client} numberOfLines={2}>{card.client}</Text>
         </View>
-        <Tag tag={card.tag} big fixed />
+        {card.sub ? <Text style={styles.sub}>{card.sub}</Text> : null}
       </View>
-      <View style={styles.parts}>
+      <View style={styles.place}>
+        <Icon name={card.icon} size={20} color={colors.brand} style={styles.placeIcon} />
+        <View style={styles.placeText}>
+          <Text style={styles.where}>{card.where}</Text>
+          {card.since ? <Text style={styles.since}>{card.since}</Text> : null}
+          {card.act ? <Text style={styles.act}>{card.act}</Text> : null}
+        </View>
+      </View>
+      <View>
         {card.parts.map((p) => (
-          <View key={p.key} style={styles.part}>
-            <Icon name="box" size={15} color={colors.fgSecondary} />
-            <Text style={styles.partText}>
-              {p.name}
-              {p.number ? <Text style={styles.partNumber}>{`  ${p.number}`}</Text> : null}
-            </Text>
-          </View>
+          <Text key={p.key} style={styles.partText}>
+            {p.name}
+            {p.number ? <Text style={styles.partNumber}>{`  ${p.number}`}</Text> : null}
+          </Text>
         ))}
+        {card.partNumber ? <Text style={[styles.partText, styles.partNumber]}>{card.partNumber}</Text> : null}
       </View>
       {card.note ? (
         <View style={styles.note}>
@@ -87,7 +91,7 @@ export default function PartsScreen({ navigation }) {
   }, [me]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const thisYear = new Date().getFullYear();
+  const today = nowWall(Date.now()).date;
   const chips = useMemo(() => (rows ? chipsOf(rows) : []), [rows]);
   const groups = useMemo(() => (rows ? groupsOf(rows, filter) : []), [rows, filter]);
 
@@ -115,12 +119,12 @@ export default function PartsScreen({ navigation }) {
             {groups.length ? groups.map((g) => (
               <View key={g.key}>
                 <View style={styles.group}>
-                  <Text style={styles.groupTitle} accessibilityRole="header">{g.title.toUpperCase()}</Text>
-                  <Text style={styles.groupLine}>{g.line}</Text>
+                  <Text style={styles.groupTitle} accessibilityRole="header">{g.title}</Text>
+                  {g.line ? <Text style={styles.groupLine}>{g.line}</Text> : null}
                 </View>
                 <View style={styles.cards}>
                   {g.items.map((e) => {
-                    const card = cardOf(e, { me, thisYear });
+                    const card = cardOf(e, { me, today });
                     return <PartCard key={card.key} card={card} onPress={() => navigation.navigate('Estimate', { id: e.id, estimate: e, from: 'Parts' })} />;
                   })}
                 </View>
@@ -153,28 +157,31 @@ const styles = StyleSheet.create({
   // parts waiting on the technician: the count in dark amber, the one attention colour
   countNeed: { fontWeight: '700', color: colors.warningFg },
   body: { paddingBottom: 24 },
-  group: { gap: 2, paddingTop: 14, paddingBottom: 6, paddingHorizontal: 16 },
-  groupTitle: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
-  groupLine: { fontSize: 13, color: colors.fgMutedField },
+  group: { paddingTop: 16, paddingBottom: 8, paddingHorizontal: 16 },
+  groupTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
+  groupLine: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
   cards: { gap: 8, paddingHorizontal: 16 },
-  card: { gap: 6, paddingVertical: 12, paddingRight: 12, paddingLeft: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
+  card: { gap: 8, paddingVertical: 12, paddingRight: 12, paddingLeft: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard },
   // needs the technician: the orange bar on the left only (as My day's rows), the frame stays thin and grey
-  cardNeed: { borderLeftWidth: 4, borderLeftColor: colors.warningSolid },
-  l1: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  who: { flex: 1, minWidth: 0 },
+  cardNeed: { borderLeftWidth: 4, paddingLeft: 11, borderLeftColor: colors.warningSolid },
   clientRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   unread: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.warningSolid },
   client: { flexShrink: 1, fontSize: 17, fontWeight: '700', color: colors.fgDefault },
-  sub: { fontSize: 13, color: colors.fgSecondary },
-  parts: { gap: 3 },
-  part: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  partText: { flex: 1, fontSize: 15, lineHeight: 20, color: colors.fgDefault },
-  partNumber: { color: colors.fgMutedField, fontVariant: ['tabular-nums'] },
+  sub: { fontSize: 14, lineHeight: 19, color: colors.fgSecondary },
+  place: { flexDirection: 'row', gap: 8 },
+  placeIcon: { marginTop: 1 },
+  placeText: { flex: 1 },
+  where: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.fgDefault },
+  since: { fontSize: 15, lineHeight: 21, color: colors.fgSecondary },
+  act: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.warningFg },
+  partText: { fontSize: 16, lineHeight: 22, color: colors.fgDefault },
+  partNumber: { fontSize: 15, color: colors.fgMutedField, fontVariant: ['tabular-nums'] },
   // the office's note: grey words with an icon, no blue box
   note: { flexDirection: 'row', gap: 6 },
   noteIcon: { marginTop: 2 },
   noteText: { flex: 1, fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
-  total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 24 },
+  // a large font of the iPhone: the sum goes under the words, not out of the card
+  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: 24 },
   totalLabel: { fontSize: 16, color: colors.fgSecondary },
   totalValue: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 48, paddingHorizontal: 24 },

@@ -3,8 +3,10 @@
 // a visit: route params { id, estimate? (the row the list had, shown while the screen loads),
 // from? (the back word: 'Parts', 'Notifications', 'Visit'), focus? 'messages', commentId?,
 // highlight? 'arrived' } (estimate/model.js landingOf).
-//   Top: the status, the date, «Messages · N»; Customer and What; Part; Status (seven points,
-//   or a tag off the path); From the office; Customer pays; Messages, the newest at the bottom.
+//   Top (design-mockups/parts-status, variant A): the customer, the appliance, «Messages · N»; the
+//   status card — where the part is, since when, what to do, what comes next, «All 7 steps» with
+//   their dates (parts/place.js); then Part; From the office; Customer pays; Messages, the newest
+//   at the bottom.
 //   The field at the bottom writes to the office; nothing else of the estimate changes here.
 //   Messages: re-read every 20 s while the screen is open, on return to the app and on a pull.
 //   A new message of others while the technician reads above: «1 new message ↓», no jump.
@@ -16,11 +18,11 @@
 //   a tap puts «@Full Name » in. Without a connection — the list saved on the phone
 //   (estimate/peopleStore.js), or one quiet line «No connection — type the name». Mentions are
 //   marked in the messages, the reader's own name stronger; «Notified: …» under my own.
-//   Not here yet, no data on the server: Diagnosis, Visits, dates on the path.
+//   Not here yet, no data on the server: Diagnosis, Visits.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, AppState, Image, Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, Text,
-  TextInput, TouchableOpacity, View,
+  TextInput, TouchableOpacity, View, useWindowDimensions,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -28,7 +30,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors } from '../constants/colors';
 import { useAuth } from '../session/AuthContext';
 import Icon from '../myDay/Icon';
-import { Tag } from '../myDay/parts';
+import { nowWall } from '../myDay/model';
 import { Box, PlainButton, SectionHead, TopBar, billStyles } from '../bill/parts';
 import { estimateAPI } from '../services/api';
 import { outbox } from '../estimate/outboxStore';
@@ -53,12 +55,6 @@ const CHAT_ART = {
   route: require('../../assets/art/chat-route.png'),
 };
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-// 'Nov 6, 2026' (design est-main): the estimate's own date, always with the year
-function fullDate(value) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
-  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : null;
-}
 const noNbsp = (text) => String(text || '').replace(/ /g, ' ');
 // the author's own time with the zone, as every comment on the site and in the app (mobile #7)
 const formatTime = (c) => noNbsp(formatAuthorTime(c.created_at_utc, c.author_tz, c.created_at));
@@ -107,7 +103,8 @@ export default function EstimateScreen({ route, navigation }) {
   const peopleBusy = useRef(false);
   const peopleTriedAt = useRef(null);                     // the «@» the last failed load was for
 
-  const head = useMemo(() => (estimate ? headOf(estimate, { me, thisYear: new Date().getFullYear() }) : null), [estimate, me]);
+  const today = nowWall(Date.now()).date;
+  const head = useMemo(() => (estimate ? headOf(estimate, { me, today }) : null), [estimate, me, today]);
   const messages = useMemo(() => (comments ? messagesOf(comments, { meId, pending, formatTime }) : []), [comments, pending, meId]);
   const sentCount = messages.filter((m) => m.state === 'sent').length;
 
@@ -401,20 +398,25 @@ export default function EstimateScreen({ route, navigation }) {
               onScroll={onScroll} scrollEventThrottle={32} onContentSizeChange={onContentSize}
               onLayout={onViewLayout} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load({ pull: true })} tintColor={colors.brand} />}>
-              <Head head={head} date={fullDate(estimate.date)} count={comments ? sentCount : null}
+              <Head head={head} count={comments ? sentCount : null}
                 onJump={() => { const y = where.current.thread; if (y !== null && scroll.current) scroll.current.scrollTo({ y: Math.max(0, y - 8), animated: true }); }} />
+
+              <StatusCard place={head.place} steps={head.steps} lit={lit === 'arrived'} />
 
               <View style={billStyles.section}>
                 <SectionHead label="Part" />
-                {head.noPart ? <Text style={billStyles.quiet}>No part yet</Text> : head.parts.map((p) => (
-                  <View key={p.key} style={styles.part} accessible accessibilityLabel={[p.name, p.number ? `Part number ${p.number}` : null].filter(Boolean).join(', ')}>
-                    <Text style={styles.partName}>{p.name}</Text>
-                    {p.number ? <Text style={styles.partNumber}>{`Part # ${p.number}`}</Text> : null}
+                {head.noPart ? <Text style={billStyles.quiet}>No part yet</Text> : (
+                  <View style={styles.parts}>
+                    {head.parts.lines.map((p) => (
+                      <View key={p.key} accessible accessibilityLabel={[p.name, p.number ? `Part number ${p.number}` : null].filter(Boolean).join(', ')}>
+                        <Text style={styles.partName}>{p.name}</Text>
+                        {p.number ? <Text style={styles.partNumber}>{`Part # ${p.number}`}</Text> : null}
+                      </View>
+                    ))}
+                    {head.parts.number ? <Text style={styles.partNumber} accessibilityLabel={`Part number ${head.parts.number}`}>{`Part # ${head.parts.number}`}</Text> : null}
                   </View>
-                ))}
+                )}
               </View>
-
-              {head.path.off ? null : <PathSection path={head.path} lit={lit === 'arrived'} />}
 
               {head.note ? (
                 <View style={billStyles.section}>
@@ -473,59 +475,71 @@ export default function EstimateScreen({ route, navigation }) {
   );
 }
 
-// The status, the date and «Messages · N»; Customer and What (design est-main)
-function Head({ head, date, count, onJump }) {
+// The customer, «Messages · N», the appliance with its model. With a large font of the iPhone
+// «Messages» goes under the name: beside it the name broke into pieces of five letters
+function Head({ head, count, onJump }) {
+  const large = useWindowDimensions().fontScale > 1.4;
   return (
     <View style={styles.head}>
-      <View style={styles.headRow}>
-        <Tag tag={head.tag} big fixed />
-        {date ? <Text style={styles.headDate} numberOfLines={1}>{date}</Text> : <View style={styles.flex} />}
+      <View style={large ? null : styles.headRow}>
+        <Text style={[styles.client, large && styles.clientLarge]} accessibilityRole="header">{head.client}</Text>
         {count !== null ? (
-          <TouchableOpacity style={styles.jump} onPress={onJump} accessibilityRole="button" accessibilityLabel={`Messages, ${count}`}>
+          <TouchableOpacity style={[styles.jump, large && styles.jumpLarge]} onPress={onJump} accessibilityRole="button" accessibilityLabel={`Messages, ${count}`}>
             <Icon name="message" size={18} color={colors.brandPressed} />
             <Text style={styles.jumpText}>{`Messages · ${count}`}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
-      <View style={styles.who}>
-        <View style={styles.whoCol} accessible accessibilityLabel={`Customer ${head.client}${head.partner ? `, with ${head.partner}` : ''}`}>
-          <Text style={styles.whoLabel}>CUSTOMER</Text>
-          <Text style={styles.whoValue}>{head.client}</Text>
-          {head.partner ? <Text style={styles.whoSub}>{`with ${head.partner}`}</Text> : null}
-        </View>
-        {head.what ? (
-          <View style={[styles.whoCol, styles.whoRight]} accessible accessibilityLabel={`What ${head.what.main}${head.what.sub ? `, ${head.what.sub}` : ''}`}>
-            <Text style={styles.whoLabel}>WHAT</Text>
-            <Text style={styles.whoValue}>{head.what.main}</Text>
-            {head.what.sub ? <Text style={styles.whoSub}>{head.what.sub}</Text> : null}
-          </View>
-        ) : null}
-      </View>
+      {head.sub ? <Text style={styles.headSub}>{head.sub}</Text> : null}
     </View>
   );
 }
 
-// Seven points in a row; under them «Sold → In Transit → Arrived · step 3 of 7»
-function PathSection({ path, lit }) {
-  const at = path.steps.findIndex((s) => s.state === 'now');
-  const label = `Status: ${path.line.now}, ${path.line.step}`;
+// Where the part is, since when; what to do and what comes next; all the steps under a tap. The
+// orange bar — only when the technician has to act
+function StatusCard({ place, steps, lit }) {
+  const [open, setOpen] = useState(false);
+  const { next } = place;
   return (
-    <View style={[billStyles.section, lit && styles.sectionLit]}>
-      <SectionHead label="Status" />
-      <View style={styles.path} accessible accessibilityLabel={label}>
-        {path.steps.map((s, i) => (
-          <View key={s.key} style={[styles.pathStep, i === path.steps.length - 1 && styles.pathLast]}>
-            <View style={[styles.dot, s.state === 'done' && styles.dotDone, s.state === 'now' && styles.dotNow]} />
-            {i < path.steps.length - 1 ? <View style={[styles.link, i < at && styles.linkDone]} /> : null}
-          </View>
-        ))}
+    <View style={[styles.status, lit && styles.statusLit]}>
+      {place.need ? <View style={styles.needBar} /> : null}
+      <View style={styles.now} accessible accessibilityLabel={['Status', place.word, place.where, place.since].filter(Boolean).join(', ')}>
+        <Icon name={place.icon} size={34} color={colors.brand} />
+        <View style={styles.flex}>
+          <Text style={styles.nowWord}>{place.word}</Text>
+          {place.where ? <Text style={styles.nowWhere}>{place.where}</Text> : null}
+          {place.since ? <Text style={styles.nowSince}>{place.since}</Text> : null}
+        </View>
       </View>
-      <Text style={styles.steps} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {path.line.before ? `${path.line.before} → ` : ''}
-        <Text style={styles.stepsNow}>{path.line.now}</Text>
-        {path.line.after ? ` → ${path.line.after}` : ''}
-        <Text style={styles.stepsSmall}>{` · ${path.line.step}`}</Text>
-      </Text>
+      {place.act || next ? (
+        <View style={styles.todo} accessible>
+          {place.act ? <Text style={[styles.act, place.need && styles.actNeed]}>{place.act}</Text> : null}
+          {next ? (
+            <Text style={styles.next}>
+              {'Next: '}
+              <Text style={styles.nextWord}>{next.word}</Text>
+              {next.text ? ` — ${next.text}` : ''}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {steps.length ? (
+        <TouchableOpacity style={styles.all} onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+          <Text style={styles.allText}>{`All ${steps.length} steps`}</Text>
+          <Icon name="chevd" size={20} color={colors.brandPressed} style={open ? styles.up : null} />
+        </TouchableOpacity>
+      ) : null}
+      {open && steps.length ? (
+        <View style={styles.steps}>
+          {steps.map((s) => (
+            <View key={s.key} style={styles.step} accessible accessibilityLabel={[s.word, s.state === 'todo' ? 'not yet' : s.state === 'now' ? 'now' : 'done', s.date].filter(Boolean).join(', ')}>
+              <Icon name={s.icon} size={22} color={s.state === 'todo' ? colors.fgSecondary : colors.brand} />
+              <Text style={[styles.stepWord, s.state !== 'todo' && styles.stepPassed, s.state === 'now' && styles.stepNow]}>{s.word}</Text>
+              {s.date ? <Text style={[styles.stepDate, s.state === 'now' && styles.stepNow]}>{s.date}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -627,38 +641,44 @@ const styles = StyleSheet.create({
   off: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.borderDefault },
   offText: { flex: 1, fontSize: 14, lineHeight: 18, color: colors.warningFg },
 
-  head: { gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  headDate: { flexShrink: 1, fontSize: 15, color: colors.fgSecondary },
-  jump: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 4 },
+  head: { paddingHorizontal: 16, paddingTop: 2, paddingBottom: 14 },
+  headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  client: { flex: 1, paddingTop: 11, fontSize: 18, lineHeight: 23, fontWeight: '700', color: colors.fgDefault },
+  clientLarge: { flex: 0 },
+  headSub: { fontSize: 15, lineHeight: 20, color: colors.fgSecondary },
+  jump: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingLeft: 4 },
+  jumpLarge: { alignSelf: 'flex-start', paddingLeft: 0 },
   jumpText: { fontSize: 15, fontWeight: '700', color: colors.brandPressed },
-  who: { flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: colors.borderDefault, backgroundColor: colors.bgCard, overflow: 'hidden' },
-  whoCol: { flex: 1, gap: 2, paddingVertical: 12, paddingHorizontal: 12 },
-  whoRight: { borderLeftWidth: 1, borderLeftColor: colors.borderDefault },
-  whoLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, color: colors.fgSecondary },
-  whoValue: { fontSize: 17, fontWeight: '700', color: colors.fgDefault },
-  whoSub: { fontSize: 14, color: colors.fgSecondary },
 
-  part: { gap: 2, paddingHorizontal: 16, paddingVertical: 10 },
-  partName: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.fgDefault },
-  partNumber: { fontSize: 15, color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
+  status: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgCard },
+  // a few seconds after a push: a thin orange frame, the one attention colour — no fill
+  statusLit: { borderColor: colors.warningSolid },
+  needBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: colors.warningSolid },
+  now: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 18, paddingHorizontal: 16, paddingBottom: 16 },
+  nowWord: { fontSize: 27, lineHeight: 34, fontWeight: '700', letterSpacing: -0.3, color: colors.fgDefault },
+  nowWhere: { fontSize: 18, lineHeight: 25, color: colors.fgDefault },
+  nowSince: { marginTop: 2, fontSize: 16, lineHeight: 22, color: colors.fgSecondary },
+  todo: { gap: 2, marginHorizontal: 16, paddingTop: 14, paddingBottom: 12, borderTopWidth: 1, borderTopColor: colors.borderSubtle },
+  act: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: colors.fgDefault },
+  actNeed: { color: colors.warningFg },
+  next: { fontSize: 16, lineHeight: 22, color: colors.fgSecondary },
+  nextWord: { fontWeight: '700', color: colors.fgDefault },
+  all: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: colors.borderSubtle },
+  allText: { fontSize: 16, fontWeight: '600', color: colors.brandPressed },
+  up: { transform: [{ rotate: '180deg' }] },
+  steps: { paddingHorizontal: 16, paddingBottom: 8 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  stepWord: { flex: 1, fontSize: 16, color: colors.fgSecondary },
+  stepPassed: { color: colors.fgDefault },
+  stepNow: { fontWeight: '700', color: colors.fgDefault },
+  stepDate: { fontSize: 15, color: colors.fgSecondary },
 
-  // a few seconds after a push: thin orange lines, the one attention colour — no blue, no fill
-  sectionLit: { borderColor: colors.warningSolid, borderTopWidth: 1, borderBottomWidth: 1 },
-  path: { flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingHorizontal: 22, paddingBottom: 2, minHeight: 28 },
-  pathStep: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  pathLast: { flex: 0 },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.bgCard },
-  dotDone: { borderWidth: 0, backgroundColor: colors.brandPressed },
-  dotNow: { width: 22, height: 22, borderRadius: 11, borderWidth: 0, backgroundColor: colors.brandPressed, marginHorizontal: -4 },
-  link: { flex: 1, height: 2, backgroundColor: colors.borderDefault },
-  linkDone: { backgroundColor: colors.brandPressed },
-  steps: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 14, fontSize: 15, color: colors.fgSecondary },
-  stepsNow: { fontWeight: '700', color: colors.fgDefault },
-  stepsSmall: { fontSize: 13, color: colors.fgMutedField },
+  parts: { paddingHorizontal: 16, paddingBottom: 16 },
+  partName: { fontSize: 17, lineHeight: 23, fontWeight: '600', color: colors.fgDefault },
+  partNumber: { marginTop: 2, marginBottom: 4, fontSize: 15, lineHeight: 20, color: colors.fgSecondary, fontVariant: ['tabular-nums'] },
 
   note: { paddingHorizontal: 16, paddingBottom: 12 },
-  total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, paddingHorizontal: 16, paddingBottom: 4 },
+  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: 52, paddingHorizontal: 16, paddingBottom: 4 },
   totalLabel: { fontSize: 16, color: colors.fgSecondary },
   totalValue: { fontSize: 17, fontWeight: '700', color: colors.fgDefault, fontVariant: ['tabular-nums'] },
 

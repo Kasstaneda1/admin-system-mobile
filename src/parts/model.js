@@ -1,29 +1,18 @@
 // Parts of the technician app = Parts of the technician portal on the site (design-mockups/
 // app-salary-parts parts-*; site js/technician-parts.js): the technician's estimates with parts in
 // the four stages the portal shows — In Transit, Arrived, On Board, Scheduled — with the words of
-// the site. Arrived comes first and amber: only that stage waits for the technician (at the
-// office). Sold and Installed are a second step (they need a date of the status change from the
-// server). Nothing here draws.
+// the site and, on a card, where the part is and since when (place.js). Arrived comes first and
+// amber: that stage waits for the technician (at the office). Sold and Installed are a second step.
+// Nothing here draws.
 import { money } from '../salary/model.js';
+import { placeOf, shortDate, statusWord, waitsAtOffice } from './place.js';
 
 export const STAGES = ['in_transit', 'arrived', 'on_board', 'scheduled'];
-// [word, tag family, icon, group line]
-const STAGE = {
-  sold: ['Sold', 'deposit', 'doc', 'the office orders the parts'],
-  in_transit: ['In Transit', 'onway', 'truck', 'on the way to the office'],
-  arrived: ['Arrived', 'diagnostics', 'store', 'at the office'],
-  on_board: ['On Board', 'done', 'toolbox', 'in your van'],
-  scheduled: ['Scheduled', 'neutral', 'calok', 'install date set'],
-  installed: ['Installed', 'neutral', 'checkc', 'installed'],
-};
 // Groups of the All list: Arrived first (design parts-all)
 export const GROUP_ORDER = ['arrived', 'in_transit', 'on_board', 'scheduled'];
-
-export const stageWord = (status) => (STAGE[status] ? STAGE[status][0] : String(status || ''));
-export function stageTag(status) {
-  const s = STAGE[status];
-  return s ? { kind: s[1], icon: s[2], text: s[0] } : { kind: 'neutral', icon: 'box', text: String(status || '') };
-}
+// The line under a group's title: what is needed from the technician. Scheduled has none — it is
+// decided by where each part is, on its card
+const GROUP_LINE = { arrived: 'Pick up at the office', in_transit: 'Nothing to do now', on_board: 'Nothing to do now', scheduled: null };
 
 // The query of the portal (site loadPartsData): this technician's estimates with parts in the
 // four stages; the server keeps a technician to their own estimates anyway
@@ -50,13 +39,12 @@ export function partsOf(estimate) {
   return names.map((name, i) => ({ key: `${i}`, name, number: numbers[i] || null }));
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-// 'Nov 2' (with the year when it is not this year)
-export function shortDate(value, thisYear) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
-  if (!m) return null;
-  const text = `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}`;
-  return Number(m[1]) === thisYear ? text : `${text}, ${m[1]}`;
+// The names of the parts and their numbers (design parts-status p1): the names go one under another.
+// One number for the whole estimate stands under all the names (last), several — each under its own
+export function partLinesOf(parts) {
+  const numbers = parts.map((p) => p.number).filter(Boolean);
+  const one = numbers.length === 1 ? numbers[0] : null;
+  return { lines: parts.map((p) => ({ key: p.key, name: p.name, number: one ? null : p.number })), number: one };
 }
 
 // The other technician of the estimate, from this technician's side
@@ -67,21 +55,31 @@ export function partnerOf(estimate, me) {
   return helper && helper !== me ? helper : null;
 }
 
-// A card (design parts-all): the customer, «Nov 2 · E-1176 · Dryer · with Alex K.», the stage,
-// the parts with their numbers, the office's note, Estimate total
-export function cardOf(estimate, { me = null, thisYear } = {}) {
+// A card (design parts-status p2): the customer, «E-1176 · Dryer · with Alex K.», where the part is
+// and since when, the parts with their numbers, the office's note, Estimate total. An estimate
+// without «Since…» (older than the server's history) keeps its own date in the line. act — on the
+// card only when the group's title does not say it: a part of a Scheduled one waits at the office
+export function cardOf(estimate, { me = null, today } = {}) {
   const partner = partnerOf(estimate, me);
-  const sub = [shortDate(estimate.date, thisYear), estimate.number || null, estimate.name ? String(estimate.name).trim() : null, partner ? `with ${partner}` : null]
+  const place = placeOf(estimate, today);
+  const sub = [place.since ? null : shortDate(estimate.date, Number(String(today).slice(0, 4))), estimate.number || null, estimate.name ? String(estimate.name).trim() : null, partner ? `with ${partner}` : null]
     .filter(Boolean).join(' · ');
+  // «Pump P-1» on one line; one number for several parts goes under them all, not to the first
+  const parts = partsOf(estimate);
+  const shown = parts.length > 1 ? partLinesOf(parts) : { lines: parts, number: null };
   const note = estimate.admin_notes && String(estimate.admin_notes).trim() ? String(estimate.admin_notes).trim() : null;
   return {
     key: String(estimate.id),
     id: estimate.id,
     client: estimate.client || 'N/A',
     sub,
-    tag: stageTag(estimate.status),
-    need: estimate.status === 'arrived',
-    parts: partsOf(estimate),
+    icon: place.icon,
+    where: place.where || place.word,
+    since: place.since,
+    need: place.need,
+    act: place.need && estimate.status !== 'arrived' ? place.act : null,
+    parts: shown.lines,
+    partNumber: shown.number,
     note,
     // no prices for this technician (takes_payments off: the server sends total null): no line,
     // not «$0.00» (contract «ЧЕТЫРЕ ПРАВА ТЕХНИКА»: no amount — no row)
@@ -91,13 +89,13 @@ export function cardOf(estimate, { me = null, thisYear } = {}) {
   };
 }
 
-// The filter chips (design parts-all): All and the four stages with their counts; Arrived is
-// marked while something waits there
+// The filter chips (design parts-all): All and the four stages with their counts; a stage is
+// marked while a part of it waits for the technician at the office
 export function chipsOf(estimates) {
   const count = (s) => estimates.filter((e) => e.status === s).length;
   return [
     { key: 'all', label: 'All', count: estimates.length, need: false },
-    ...GROUP_ORDER.map((s) => ({ key: s, label: stageWord(s), count: count(s), need: s === 'arrived' && count(s) > 0 })),
+    ...GROUP_ORDER.map((s) => ({ key: s, label: statusWord(s), count: count(s), need: estimates.some((e) => e.status === s && waitsAtOffice(e)) })),
   ];
 }
 
@@ -108,7 +106,7 @@ export function groupsOf(estimates, filter = 'all') {
   return stages
     .map((s) => {
       const items = estimates.filter((e) => e.status === s);
-      return { key: s, title: `${stageWord(s)} · ${items.length}`, line: STAGE[s][3], items };
+      return { key: s, title: `${statusWord(s)} · ${items.length}`, line: GROUP_LINE[s], items };
     })
     .filter((g) => g.items.length);
 }

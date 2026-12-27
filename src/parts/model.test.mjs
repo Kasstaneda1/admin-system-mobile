@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  EMPTY, GROUP_ORDER, STAGES, cardOf, chipsOf, estimatesOf, groupsOf, partnerOf, partsError, partsOf, partsQuery,
-  shortDate, stageTag, stageWord,
+  EMPTY, GROUP_ORDER, STAGES, cardOf, chipsOf, estimatesOf, groupsOf, partLinesOf, partnerOf, partsError, partsOf, partsQuery,
 } from './model.js';
 
 // The design's estimates (design-mockups/app-salary-parts parts-all), as GET /api/estimates
@@ -35,41 +34,40 @@ test('the answer: paginated or a plain array; other stages and empty parts dropp
   assert.deepEqual(estimatesOf({ error: 'x' }), []);
 });
 
-test('stages with the words of the site, Arrived amber', () => {
-  assert.deepEqual(STAGES.map(stageWord), ['In Transit', 'Arrived', 'On Board', 'Scheduled']);
-  assert.deepEqual(stageTag('arrived'), { kind: 'diagnostics', icon: 'store', text: 'Arrived' });
-  assert.deepEqual(['in_transit', 'on_board', 'scheduled'].map((s) => stageTag(s).icon), ['truck', 'toolbox', 'calok']);
-  assert.equal(stageTag('in_transit').kind, 'onway');
-  assert.equal(stageTag('on_board').kind, 'done');
-  assert.equal(stageTag('scheduled').kind, 'neutral');
-  assert.deepEqual(stageTag('weird'), { kind: 'neutral', icon: 'box', text: 'weird' });
-});
-
 test('parts with their numbers, line by line', () => {
   assert.deepEqual(partsOf(ROWS[1]), [{ key: '0', name: 'Drain pump', number: 'DC31-00178A' }, { key: '1', name: 'Door lock', number: 'DC64-00519B' }]);
   assert.deepEqual(partsOf({ name_parts: 'Pump\r\nBelt\n', part_number: 'P-1' }), [{ key: '0', name: 'Pump', number: 'P-1' }, { key: '1', name: 'Belt', number: null }]);
   assert.deepEqual(partsOf({ name_parts: 'Pump', part_number: null }), [{ key: '0', name: 'Pump', number: null }]);
 });
 
-test('dates: this year short, another year with it', () => {
-  assert.equal(shortDate('2026-11-02', 2026), 'Nov 2');
-  assert.equal(shortDate('2025-10-25T00:00:00.000Z', 2026), 'Oct 25, 2025');
-  assert.equal(shortDate(null, 2026), null);
+test('cards of the design: where the part is, since when, partner, note, total, Arrived marked', () => {
+  const o = { me: 'Ivan Petrov', today: '2026-11-10' };
+  const c = cardOf({ ...ROWS[0], status_since: '2026-11-10T15:00:00.000Z', part_where: 'at_office' }, o);
+  assert.deepEqual([c.client, c.sub, c.icon, c.where, c.since, c.need, c.act, c.note, c.total],
+    ['Haddad L.', 'E-1176 · Dryer', 'store', 'At the office', 'Since today', true, null, 'On the shelf B3 at the office.', '$219.99']);
+  const t = cardOf({ ...ROWS[1], status_since: '2026-11-06T15:00:00.000Z', part_where: 'not_arrived' }, o);
+  assert.deepEqual([t.icon, t.where, t.since, t.need, t.act], ['truck', 'On the way to the office', 'Since Nov 6 · 4 days', false, null]);
+  // an older estimate: no «Since…», its own date stays in the line
+  assert.deepEqual([cardOf(ROWS[5], o).sub, cardOf(ROWS[5], o).since], ['Oct 27 · E-1161 · Refrigerator · with Alex Kim', null]);
+  assert.equal(cardOf(ROWS[6], o).sub, 'Oct 25, 2025 · E-1158 · Refrigerator');
+  assert.equal(cardOf(ROWS[2], o).note, null);
+  assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x', total: null }, o).sub, '');
+  // no prices for this technician (takes_payments off): no amount, not «$0.00»
+  assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x', total: null }, o).total, null);
+  assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x' }, o).total, null);
+  assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x', total: 0 }, o).total, '$0.00');
 });
 
-test('cards of the design: sub line, partner, note, total, Arrived marked', () => {
-  const me = 'Ivan Petrov';
-  const c = cardOf(ROWS[0], { me, thisYear: 2026 });
-  assert.deepEqual([c.client, c.sub, c.tag.text, c.need, c.note, c.total], ['Haddad L.', 'Nov 2 · E-1176 · Dryer', 'Arrived', true, 'On the shelf B3 at the office.', '$219.99']);
-  assert.equal(cardOf(ROWS[5], { me, thisYear: 2026 }).sub, 'Oct 27 · E-1161 · Refrigerator · with Alex Kim');
-  assert.equal(cardOf(ROWS[5], { me, thisYear: 2026 }).total, '$1,234.50');
-  assert.equal(cardOf(ROWS[2], { me, thisYear: 2026 }).note, null);
-  assert.equal(cardOf(ROWS[2], { me, thisYear: 2026 }).need, false);
-  assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x', total: null }, { thisYear: 2026 }).sub, '');
-  // no prices for this technician (takes_payments off): no amount, not «$0.00»
-  assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x', total: null }, { thisYear: 2026 }).total, null);
-  assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x' }, { thisYear: 2026 }).total, null);
-  assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x', total: 0 }, { thisYear: 2026 }).total, '$0.00');
+test('a Scheduled card says it when its part waits at the office; the chip is marked too', () => {
+  const o = { today: '2026-11-10' };
+  const at = { ...ROWS[6], part_where: 'at_office' };
+  assert.deepEqual([cardOf(at, o).where, cardOf(at, o).need, cardOf(at, o).act], ['Install date set', true, 'Pick it up at the office']);
+  for (const part_where of ['on_board', 'not_arrived', 'unknown']) {
+    const c = cardOf({ ...ROWS[6], part_where }, o);
+    assert.deepEqual([c.need, c.act], [false, null]);
+  }
+  assert.equal(chipsOf([at])[4].need, true);
+  assert.equal(chipsOf([{ ...at, part_where: 'on_board' }])[4].need, false);
 });
 
 test('the partner from this technician\'s side', () => {
@@ -90,7 +88,7 @@ test('groups: Arrived first, titles with counts, one stage alone, empty groups d
   const list = estimatesOf(ROWS);
   const all = groupsOf(list);
   assert.deepEqual(all.map((g) => [g.title, g.line, g.items.length]), [
-    ['Arrived · 1', 'at the office', 1], ['In Transit · 2', 'on the way to the office', 2], ['On Board · 3', 'in your van', 3], ['Scheduled · 1', 'install date set', 1],
+    ['Arrived · 1', 'Pick up at the office', 1], ['In Transit · 2', 'Nothing to do now', 2], ['On Board · 3', 'Nothing to do now', 3], ['Scheduled · 1', null, 1],
   ]);
   assert.deepEqual(GROUP_ORDER[0], 'arrived');
   assert.deepEqual(groupsOf(list, 'on_board').map((g) => g.title), ['On Board · 3']);
@@ -102,4 +100,18 @@ test('groups: Arrived first, titles with counts, one stage alone, empty groups d
 test('errors: no connection or a refusal', () => {
   assert.equal(partsError(new Error('Network Error')).kind, 'offline');
   assert.equal(partsError({ response: { status: 500 } }).kind, 'failed');
+});
+
+test('the names of the parts one under another; one number under them all, several — each under its own', () => {
+  const P = (key, name, number) => ({ key, name, number });
+  assert.deepEqual(partLinesOf([P('0', 'Drain pump', 'DC97'), P('1', 'Filter', null)]), { lines: [P('0', 'Drain pump', null), P('1', 'Filter', null)], number: 'DC97' });
+  assert.deepEqual(partLinesOf([P('0', 'Pump', 'A'), P('1', 'Belt', null), P('2', 'Cap', 'B')]), { lines: [P('0', 'Pump', 'A'), P('1', 'Belt', null), P('2', 'Cap', 'B')], number: null });
+  assert.deepEqual(partLinesOf([]), { lines: [], number: null });
+});
+
+test('a card: one number for several parts stands under them all, a single part keeps it on its line', () => {
+  const card = (name_parts, part_number) => { const c = cardOf({ id: 1, status: 'in_transit', name_parts, part_number }, { today: '2026-12-27' }); return [c.parts.map((p) => p.number), c.partNumber]; };
+  assert.deepEqual(card('Pump', 'P-1'), [['P-1'], null]);
+  assert.deepEqual(card('Pump\nBelt', 'P-1'), [[null, null], 'P-1']);
+  assert.deepEqual(card('Pump\nBelt', 'P-1\nB-2'), [['P-1', 'B-2'], null]);
 });
