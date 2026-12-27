@@ -38,7 +38,7 @@ import { refreshUnread } from '../estimate/unread';
 import { newRequestId } from '../myDay/actions';
 import { SEEN_REST_MS, onScreen } from '../myDay/officeSeen';
 import {
-  EMPTY_MESSAGES, MESSAGE_HINT, NOT_SENT, POLL_MS, SENDING, entriesOf, estimateError, estimateOf, headOf, landingOf,
+  EMPTY_MESSAGES, MESSAGE_HINT, NOT_SENT, POLL_MS, SENDING, entriesOf, estimateError, estimateOf, followsEnd, headOf, landingOf, nearEnd,
   lastCommentId, lastOtherKey, messageReady, messagesOf, newMessagesText, newSince,
 } from '../estimate/model';
 import { mentionsIn, insertMention, notNotifiedLine, peopleOf, pickerOf, queryAt, roleLine } from '../estimate/mentions';
@@ -47,7 +47,6 @@ import { formatAuthorTime } from '../utils/dateUtils';
 import { logError } from '../utils/logError';
 
 const OFFLINE_TEXT = 'No connection. Your message goes out when you are back online.';
-const NEAR_BOTTOM_PX = 80;
 const HIGHLIGHT_MS = 2000;
 const LARGE_FONT = 1.4; // the iPhone's font from here on: two texts of a row go one under another
 const CHAT_ART = {
@@ -95,6 +94,7 @@ export default function EstimateScreen({ route, navigation }) {
   const where = useRef({ thread: null, list: 0, rows: {} }); // px in the scroll's content
   const landed = useRef(false);
   const shownKeys = useRef(null);                         // the keys the list had last time
+  const keyboardUp = useRef(false);                       // the keyboard, before the list is laid out again
   const stickToEnd = useRef(false);                       // scroll to the end after the next layout
   const marked = useRef(null);                            // the last other message marked read
   const markBusy = useRef(false);
@@ -194,13 +194,13 @@ export default function EstimateScreen({ route, navigation }) {
 
   // The keyboard: the field sits on it, without the home-bar gap
   useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true));
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false));
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => { keyboardUp.current = true; setKeyboard(true); });
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => { keyboardUp.current = false; setKeyboard(false); });
     return () => { show.remove(); hide.remove(); };
   }, []);
 
   // ---------- where the list is ----------
-  const atBottom = () => view.current.top + view.current.height >= view.current.content - NEAR_BOTTOM_PX;
+  const atBottom = () => nearEnd(view.current);
   const toEnd = (animated = true) => scroll.current && scroll.current.scrollToEnd({ animated });
   const rowTop = (key) => {
     const w = where.current;
@@ -278,14 +278,13 @@ export default function EstimateScreen({ route, navigation }) {
     land();
     markSoon();
   };
-  // The list gets shorter (the keyboard, the «No connection» strip): reading the newest
-  // messages, they stay in sight
+  // The list gets shorter (the keyboard, the «No connection» strip, the inset at the top of the
+  // phone just after the screen opens): reading the newest messages, they stay in sight
   const onViewLayout = (e) => {
     const height = e.nativeEvent.layout.height;
-    const wasBottom = atBottom();
-    const shorter = height < view.current.height;
+    const follow = followsEnd(view.current, height, { keyboard: keyboardUp.current, messages: landing.messages });
     view.current.height = height;
-    if (shorter && wasBottom) setTimeout(() => toEnd(false), 0);
+    if (follow) setTimeout(() => toEnd(false), 0);
   };
   const onScroll = (e) => {
     const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;

@@ -58,8 +58,18 @@ export function initialsOf(name) {
   return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
 }
 
-// T7's part: 'drain pump DC97-17025' (name_parts up to 80, part_number up to 40; the Architect, NT п. 10)
-const partOf = (data) => [str(data.part, 80), str(data.part_number, 40)].filter(Boolean).join(' ') || null;
+// T7's part: 'drain pump DC97-17025'. The server gives the first 80 characters of name_parts (one
+// part per line) and 40 of part_number (the Architect, NT п. 10), so with several parts the last
+// name may stop in the middle of a word: only the whole names, then «and more»; the numbers are on
+// the estimate
+const PART_CUT = 80;
+function partOf(data) {
+  const text = str(data.part, PART_CUT);
+  const names = (text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const cut = !!text && data.part.length >= PART_CUT; // before trim: it may be cut at a space
+  if (names.length > 1) return cut ? `${names.slice(0, -1).join(', ')} and more` : names.join(', ');
+  return [cut ? `${text.replace(/\s+\S*$/, '')}…` : text, str(data.part_number, 40)].filter(Boolean).join(' ') || null;
+}
 const FIELD_WORDS = { address: 'the address', problem: 'the problem', access: 'the access notes' };
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
 

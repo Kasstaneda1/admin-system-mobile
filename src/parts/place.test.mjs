@@ -77,7 +77,9 @@ test('all 7 steps: the passed ones with their dates, the one now «since», the 
 test('an unknown status is its own word; nothing breaks on an empty estimate', () => {
   assert.equal(statusWord('no_answer'), 'No Answer');
   assert.deepEqual(short(placeOf({ status: 'weird', name_parts: 'x' }, TODAY)), ['weird', null, null, false, null]);
-  assert.equal(placeOf(null, TODAY).word, '');
+  // no status: a word, not an empty line
+  for (const status of [null, undefined, '']) assert.deepEqual(short(placeOf({ status, name_parts: 'x' }, TODAY)), ['No status', null, null, false, null]);
+  assert.equal(placeOf(null, TODAY).word, 'No status');
   assert.equal(waitsAtOffice(null), false);
 });
 
@@ -93,8 +95,15 @@ test('the office moved the status back: a step ahead shows no day, even if the s
 });
 
 test('Scheduled before the technician has the part: the steps the part has not made are not done', () => {
-  const states = (part_where) => stepsOf({ status: 'scheduled', part_where }, '2026-12-27').map((s) => s.state).join(' ');
+  const states = (part_where, status_dates) => stepsOf({ status: 'scheduled', part_where, status_dates }, '2026-12-27').map((s) => s.state).join(' ');
   assert.equal(states('at_office'), 'done done done done todo now todo');
-  assert.equal(states('not_arrived'), 'done done done todo todo now todo');
+  // booked right from Sold: the part is not ordered yet
+  const sold = { status: 'sold', at: '2026-12-20T15:00:00Z' };
+  assert.equal(states('not_arrived'), 'done done todo todo todo now todo');
+  assert.equal(states('not_arrived', [sold]), 'done done todo todo todo now todo');
+  // on the way when the visit was booked; Arrived of an earlier round does not count
+  const way = { status: 'in_transit', at: '2026-12-22T15:00:00Z' };
+  assert.equal(states('not_arrived', [sold, way]), 'done done done todo todo now todo');
+  assert.equal(states('not_arrived', [sold, way, { status: 'arrived', at: '2026-12-21T15:00:00Z' }]), 'done done done todo todo now todo');
   for (const where of ['on_board', 'unknown', null, undefined]) assert.equal(states(where), 'done done done done done now todo');
 });

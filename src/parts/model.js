@@ -58,7 +58,8 @@ export function partnerOf(estimate, me) {
 // A card (design parts-status p2): the customer, «E-1176 · Dryer · with Alex K.», where the part is
 // and since when, the parts with their numbers, the office's note, Estimate total. An estimate
 // without «Since…» (older than the server's history) keeps its own date in the line. act — on the
-// card only when the group's title does not say it: a part of a Scheduled one waits at the office
+// card only when the group's title does not say it: a Scheduled one whose part waits at the office
+// (need — amber) or has not come there yet (plain words: nothing to do)
 export function cardOf(estimate, { me = null, today } = {}) {
   const partner = partnerOf(estimate, me);
   const place = placeOf(estimate, today);
@@ -77,7 +78,7 @@ export function cardOf(estimate, { me = null, today } = {}) {
     where: place.where || place.word,
     since: place.since,
     need: place.need,
-    act: place.need && estimate.status !== 'arrived' ? place.act : null,
+    act: estimate.status === 'scheduled' && (place.need || estimate.part_where === 'not_arrived') ? place.act : null,
     parts: shown.lines,
     partNumber: shown.number,
     note,
