@@ -215,6 +215,7 @@ export const payStyles = StyleSheet.create({
   sheetTitle: { fontSize: 24, fontWeight: '700', color: colors.fgDefault },
   sheetSub: { fontSize: 16, lineHeight: 21, color: colors.fgSecondary },
   sheetBody: { gap: 12 },
+  sheetShrink: { flexShrink: 1 }, // a list in the sheet (utils/useFieldInSight.js) gives way to its buttons
   failed: { fontSize: 15, lineHeight: 20, color: colors.dangerFg },
   plainLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   plainLinkText: { fontSize: 17, fontWeight: '600', color: colors.brandPressed },

@@ -14,3 +14,13 @@ export function longFieldSize({ fontScale = 1, height, around = 26, lines = 4 })
   const maxHeight = Math.min(of(MAX_LINES), Math.round(height * MAX_SHARE));
   return { minHeight: Math.min(of(lines), maxHeight), maxHeight };
 }
+
+// Where the list of a sheet has to stand so that its field is in sight: field — { y, height }
+// inside the list, view — the height of the list on the screen, offset — where it stands now.
+// The bottom of the field (the line being written) is worth more than its top
+export function offsetToField(field, view, offset, gap = 4) {
+  const lowest = Math.max(0, field.y - gap);
+  const least = Math.max(0, field.y + field.height + gap - view);
+  if (least >= lowest) return least;
+  return Math.min(Math.max(offset, least), lowest);
+}

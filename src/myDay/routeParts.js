@@ -1,9 +1,10 @@
 // The pieces of the Route screen (design A3: final-route*.png, final-a3.html .rm-pt, .detour,
 // .stop; colours only tokens). The words and the numbers come from route.js and the server.
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
 import useLongField from '../utils/useLongField';
+import useFieldInSight from '../utils/useFieldInSight';
 import Icon from './Icon';
 import { Tag } from './parts';
 import { Sheet } from './visitBar';
@@ -117,18 +118,21 @@ export function StopRow({ stop }) {
 // they want (the owner's decision), then Send. The note goes to the hint's second visit.
 export function TellSheet({ visible, hint, client, own, onChangeOwn, sending, failure, bottom, onSend, onClose }) {
   const long = useLongField();
+  const sight = useFieldInSight();
   if (!hint) return null;
   const room = NOTE_MAX - (`Route: ${hint.text}\n`).length;
   return (
     <Sheet visible={visible} onClose={onClose} bottom={bottom} keyboard>
-      <Text style={s.sheetTitle} accessibilityRole="header">Tell the office</Text>
-      <Text style={s.sheetSub}>{`The office sees it on the board, in the notes of stop ${hint.between[1]}${client ? ` · ${client}` : '.'}`}</Text>
-      <View style={s.ready}>
-        <Text style={s.readyText}>{`Route: ${hint.text}`}</Text>
-      </View>
-      <TextInput style={[s.own, long]} value={own} onChangeText={onChangeOwn} placeholder="Add your words (optional)"
-        placeholderTextColor={colors.fgMutedField} multiline maxLength={room} editable={!sending}
-        accessibilityLabel="Your words for the office, optional" />
+      <ScrollView {...sight.list} contentContainerStyle={s.sheetList}>
+        <Text style={s.sheetTitle} accessibilityRole="header">Tell the office</Text>
+        <Text style={s.sheetSub}>{`The office sees it on the board, in the notes of stop ${hint.between[1]}${client ? ` · ${client}` : '.'}`}</Text>
+        <View style={s.ready}>
+          <Text style={s.readyText}>{`Route: ${hint.text}`}</Text>
+        </View>
+        <TextInput style={[s.own, long]} onLayout={sight.field} value={own} onChangeText={onChangeOwn} placeholder="Add your words (optional)"
+          placeholderTextColor={colors.fgMutedField} multiline maxLength={room} editable={!sending}
+          accessibilityLabel="Your words for the office, optional" />
+      </ScrollView>
       {failure ? <Text style={s.fail} accessibilityRole="alert">{failure}</Text> : null}
       <TouchableOpacity style={[s.send, sending && s.sendBusy]} onPress={onSend} disabled={sending} accessibilityRole="button">
         {sending ? <ActivityIndicator color={colors.fgOnFill} /> : <Icon name="send" size={20} color={colors.fgOnFill} />}
@@ -142,6 +146,7 @@ export function TellSheet({ visible, hint, client, own, onChangeOwn, sending, fa
 }
 
 const s = StyleSheet.create({
+  sheetList: { gap: 10 },
   dot: { alignItems: 'center', justifyContent: 'center' },
   dotOnMap: { borderWidth: 2.5, borderColor: colors.bgCard },
   dotText: { fontWeight: '700', fontVariant: ['tabular-nums'] },
