@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  EMPTY_MESSAGES, SKEW_MS, lastCommentId, lastOtherKey, commentBody, commentMs, entriesOf, estimateError, estimateOf, headOf, landingOf,
+  EMPTY_MESSAGES, SKEW_MS, followsEnd, nearEnd, lastCommentId, lastOtherKey, commentBody, commentMs, entriesOf, estimateError, estimateOf, headOf, landingOf,
   messageReady, messageToSend, messagesOf, newEntry, newMessagesText, newSince, roleWord, sendFailure, settle,
   unreadCount, whatOf, withEntry, withState, withoutKeys,
 } from './model.js';
@@ -247,4 +247,19 @@ test('the highest comment id', () => {
   assert.equal(lastCommentId([{ id: 3 }, { id: '12' }, { id: 7 }, {}]), 12);
   assert.equal(lastCommentId([]), null);
   assert.equal(lastCommentId(null), null);
+});
+
+test('the list gets shorter: a short estimate just opened stays at the top, the one read at its end follows', () => {
+  // from Parts, before the messages came: 702 of content in 699, then the inset of the phone (47)
+  const opened = { top: 0, height: 699, content: 702 };
+  assert.equal(nearEnd(opened), true);
+  assert.equal(followsEnd(opened, 652), false);
+  assert.equal(followsEnd({ top: 0, height: 0, content: 0 }, 699), false);
+  // writing (the keyboard) and opened at the messages (the bell)
+  assert.equal(followsEnd(opened, 380, { keyboard: true }), true);
+  assert.equal(followsEnd(opened, 652, { messages: true }), true);
+  // scrolled to the newest messages — follows; reading above — does not; the list grows — no
+  assert.equal(followsEnd({ top: 500, height: 652, content: 1180 }, 380), true);
+  assert.equal(followsEnd({ top: 100, height: 652, content: 1180 }, 380, { keyboard: true }), false);
+  assert.equal(followsEnd({ top: 500, height: 652, content: 1180 }, 699), false);
 });

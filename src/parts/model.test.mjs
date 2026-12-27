@@ -58,11 +58,14 @@ test('cards of the design: where the part is, since when, partner, note, total, 
   assert.equal(cardOf({ id: 3, status: 'on_board', name_parts: 'x', total: 0 }, o).total, '$0.00');
 });
 
-test('a Scheduled card says it when its part waits at the office; the chip is marked too', () => {
+test('a Scheduled card says it when its part waits at the office or has not come there; the chip is marked for the first only', () => {
   const o = { today: '2026-11-10' };
   const at = { ...ROWS[6], part_where: 'at_office' };
   assert.deepEqual([cardOf(at, o).where, cardOf(at, o).need, cardOf(at, o).act], ['Install date set', true, 'Pick it up at the office']);
-  for (const part_where of ['on_board', 'not_arrived', 'unknown']) {
+  const far = { ...ROWS[6], part_where: 'not_arrived' };
+  assert.deepEqual([cardOf(far, o).where, cardOf(far, o).need, cardOf(far, o).act], ['Install date set', false, 'The part is not at the office yet']);
+  assert.equal(chipsOf([far])[4].need, false);
+  for (const part_where of ['on_board', 'unknown']) {
     const c = cardOf({ ...ROWS[6], part_where }, o);
     assert.deepEqual([c.need, c.act], [false, null]);
   }

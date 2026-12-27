@@ -29,7 +29,8 @@ const STATUS = {
   declined: { word: 'Declined', icon: 'xcal', where: 'The customer declined' },
 };
 
-export const statusWord = (status) => (STATUS[status] ? STATUS[status].word : String(status || ''));
+// An estimate without a status says so: an empty line on the card tells nothing
+export const statusWord = (status) => (STATUS[status] ? STATUS[status].word : String(status || '') || 'No status');
 export const statusIcon = (status) => (STATUS[status] ? STATUS[status].icon : 'doc');
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -92,14 +93,16 @@ export function placeOf(estimate, today) {
 // «All 7 steps»: [{ key, word, icon, state: 'done' | 'now' | 'todo', date }]; the day of Diagnostics
 // is the estimate's own when the server has no moment for it. Off the path (Thinking, No Answer,
 // Declined, a status the app does not know) — []. The office may set the install date before the
-// technician has the part: a step the part has not made (part_where) is not «done»
-const NOT_MADE = { at_office: ['on_board'], not_arrived: ['arrived', 'on_board'] };
+// technician has the part: a step the part has not made (part_where) is not «done». Not arrived —
+// it may not be ordered yet (the visit booked right from Sold): In Transit is «done» only when the
+// server has its moment
+const NOT_MADE = { at_office: ['on_board'], not_arrived: ['in_transit', 'arrived', 'on_board'] };
 export function stepsOf(estimate, today) {
   const e = estimate || {};
   const at = PATH.indexOf(e.status);
   if (at < 0) return [];
   const moments = new Map((Array.isArray(e.status_dates) ? e.status_dates : []).filter(Boolean).map((d) => [d.status, d.at]));
-  const notMade = (e.status === 'scheduled' && NOT_MADE[e.part_where]) || [];
+  const notMade = ((e.status === 'scheduled' && NOT_MADE[e.part_where]) || []).filter((s) => s !== 'in_transit' || !moments.has(s));
   return PATH.map((s, i) => {
     const state = i > at || notMade.includes(s) ? 'todo' : i === at ? 'now' : 'done';
     const moment = state === 'now' ? e.status_since || moments.get(s) : moments.get(s);

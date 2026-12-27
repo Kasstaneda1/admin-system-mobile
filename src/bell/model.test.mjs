@@ -55,6 +55,13 @@ test('E1 and T7 as the server writes them today (only the number) and with autho
   assert.equal(words(t7full), 'Part arrived for Estimate #1188: drain pump DC97-17025');
   assert.equal(t7full.sub, 'Jones K. · 11:02 AM');
   assert.equal(words(itemView(item({ kind: 'T7', data: { estimate_number: 1188, part_number: 'DC97-17025' } }))), 'Part arrived for Estimate #1188: DC97-17025');
+  // several parts, as the server cuts them (80 and 40 characters): whole names only
+  const parts = (names, numbers) => words(itemView(item({ kind: 'T7', data: { estimate_number: 1188, part: names.slice(0, 80), part_number: numbers.slice(0, 40) } })));
+  assert.equal(parts('Evaporator fan motor\nDefrost heater assembly\nMain control board with display cable\nWater inlet valve', 'DA31-00334C\nDA47-00322J\nDA92-01199E\nDA62-04309A'),
+    'Part arrived for Estimate #1188: Evaporator fan motor, Defrost heater assembly and more');
+  assert.equal(parts('Pump\r\nBelt', 'P-1'), 'Part arrived for Estimate #1188: Pump, Belt');
+  assert.equal(parts('Main control board with the display cable, the harness and a set of screws for the door', 'P-1'),
+    'Part arrived for Estimate #1188: Main control board with the display cable, the harness and a set of screws for… P-1');
 });
 
 test('T1–T6 by the Architect\'s data (NT): the office\'s words, the window, opens the visit', () => {

@@ -33,7 +33,7 @@ export function PartCard({ card, onPress }) {
         <View style={styles.placeText}>
           <Text style={styles.where}>{card.where}</Text>
           {card.since ? <Text style={styles.since}>{card.since}</Text> : null}
-          {card.act ? <Text style={styles.act}>{card.act}</Text> : null}
+          {card.act ? <Text style={[styles.act, card.need && styles.actNeed]}>{card.act}</Text> : null}
         </View>
       </View>
       <View>
@@ -173,7 +173,8 @@ const styles = StyleSheet.create({
   placeText: { flex: 1 },
   where: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.fgDefault },
   since: { fontSize: 15, lineHeight: 21, color: colors.fgSecondary },
-  act: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.warningFg },
+  act: { fontSize: 15, lineHeight: 21, color: colors.fgSecondary },
+  actNeed: { fontWeight: '600', color: colors.warningFg },
   partText: { fontSize: 16, lineHeight: 22, color: colors.fgDefault },
   partNumber: { fontSize: 15, color: colors.fgMutedField, fontVariant: ['tabular-nums'] },
   // one number for all the names: apart from the last name, or it reads as its own

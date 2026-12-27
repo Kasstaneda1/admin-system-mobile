@@ -77,6 +77,17 @@ export function landingOf(params = {}) {
   };
 }
 
+// The list on the screen: { top, height, content }, px. Near its end — the newest messages in sight
+const NEAR_END_PX = 80;
+export const nearEnd = ({ top, height, content }) => top + height >= content - NEAR_END_PX;
+// The list gets shorter: does it go to its end, to keep the newest messages in sight? Only when they
+// were what the technician was at: scrolled there, writing (keyboard) or opened at the messages.
+// A short estimate is near its end at the top too: opened from Parts, it jumped down when the inset
+// at the top of the phone came a moment later
+export function followsEnd(view, height, { keyboard = false, messages = false } = {}) {
+  return height < view.height && nearEnd(view) && (view.top > 0 || keyboard || messages);
+}
+
 // ---------- messages ----------
 const ROLE = { admin: 'Admin', manager: 'Manager', technician: 'Technician' };
 export const roleWord = (role) => ROLE[String(role || '').toLowerCase()] || null;
