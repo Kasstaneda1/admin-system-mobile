@@ -40,6 +40,7 @@ import { taxPick, taxRefusal, taxSection } from '../bill/tax';
 import { billDiagnosis, diagnosisOf, readOnlyDiagnosis } from '../diagnosis/model';
 import { DiagnosisBody, DiagnosisHead, DiagnosisSheet } from '../diagnosis/parts';
 import { useDiagnosis } from '../diagnosis/useDiagnosis';
+import { okLeaves } from '../myDay/leave';
 import { billView } from '../perms/model';
 import { canApprove } from '../approve/model';
 import { POLL_MS, depositOf, ownBill, requestBody, requestError, sheetOf } from '../bill/deposit';
@@ -63,7 +64,8 @@ export default function BillScreen({ route, navigation }) {
   const leave = useCallback((text) => {
     if (gone.current) return;
     gone.current = true;
-    Alert.alert(text, 'It is no longer on your day.', [{ text: 'OK', onPress: () => navigation.popToTop() }]);
+    Alert.alert(text, 'It is no longer on your day.',
+      okLeaves(navigation, () => navigation.popToTop(), () => { gone.current = false; }));
   }, [navigation]);
 
   // A bill the server answered: shown; the message field follows it unless it is being typed
@@ -204,6 +206,7 @@ export default function BillScreen({ route, navigation }) {
   const diag = useDiagnosis({
     id,
     current: bill && bill.status === 'draft' ? diagnosisOf(bill) : null,
+    visit,
     onAnswer: ({ diagnosis }) => { if (diagnosis) setBill((b) => (b ? { ...b, diagnosis } : b)); },
     onGone: () => leave('This visit was changed by the office'),
   });

@@ -61,7 +61,8 @@ import { BillRow } from '../bill/ThreeParts';
 import { SendSheet } from '../bill/CopyParts';
 import { copyRequired } from '../bill/copy';
 import { nextTodayOf } from '../myDay/access';
-import { NOTE_NOT_SAVED, canAddExtras, noteBody, noteError, noteReady, noteRequest, requestOf, photoError, photoFile, photosOf, photosTitle } from '../myDay/notesPhotos';
+import { okLeaves } from '../myDay/leave';
+import { NOTE_KEPT, canAddExtras, noteBody, noteError, noteReady, noteRequest, notSaved, requestOf, photoError, photoFile, photosOf, photosTitle } from '../myDay/notesPhotos';
 import { ExtrasRow, NoteSheet, PhotoGrid, PhotoSheet, PhotoViewer } from '../myDay/visitExtras';
 import { SEEN_REST_MS, onScreen, seenError, toSend } from '../myDay/officeSeen';
 import { billError, billTile, canBill, draftedFrom, knownOf, overApproval } from '../bill/model';
@@ -105,7 +106,8 @@ export default function VisitScreen({ route, navigation }) {
     if (gone.current) return;
     gone.current = true;
     await updateMyDay((cache) => dropCard(cache, userId, id), mark);
-    Alert.alert('This visit was changed by the office', 'It is no longer on your day.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+    Alert.alert('This visit was changed by the office', 'It is no longer on your day.',
+      okLeaves(navigation, () => navigation.goBack(), () => { gone.current = false; }));
   }, [id, userId, navigation]);
 
   // The visit's photos: the server's rows (null until the first answer) and the header the
@@ -539,6 +541,7 @@ export default function VisitScreen({ route, navigation }) {
   const diag = useDiagnosis({
     id,
     current: diagCurrent,
+    visit: shown ? shown.visit : null,
     begin: myDayMark,
     nowMs: () => Date.now() + skew.current,
     onAnswer: async ({ visit }, mark) => { if (visit && !gone.current) await keepFresh(visit, mark); },
@@ -708,7 +711,7 @@ export default function VisitScreen({ route, navigation }) {
         if (failed.kind === 'failed') logError('Error saving a visit note:', error);
         setNoteSend({ ...request, sending: false, failed: failed.text });
         // the sheet, or the visit, was closed meanwhile: the text waits, and the technician knows
-        if (words.waits()) Alert.alert(...NOTE_NOT_SAVED);
+        if (words.waits()) Alert.alert(notSaved('Note', shownNow.current && shownNow.current.visit), NOTE_KEPT);
       }
     } finally {
       savingNote.current = false;

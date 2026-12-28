@@ -60,7 +60,12 @@ export function requestOf(send) {
   return send && send.requestId ? { text: send.text, requestId: send.requestId } : null;
 }
 // The sheet was closed while it was saving, and the save failed: an alert says so
-export const NOTE_NOT_SAVED = ['Note not saved', 'Your text is kept. Open Add note to try again.'];
+// whose note: the technician may be on another visit by then
+export const NOTE_KEPT = 'Your text is kept. Open Add note to try again.';
+export function notSaved(what, visit) {
+  const name = visit && typeof visit.client_name === 'string' ? visit.client_name.trim() : '';
+  return name ? `${what} for ${name} not saved` : `${what} not saved`;
+}
 export const NOTE_NOT_SENT = ['Note not sent', 'Your text is kept. Open Tell the office to try again.'];
 // The request of a save: the same id while the text is the same (Try again after no answer
 // must not write the note twice); a changed text is another note, with a new id.

@@ -21,6 +21,7 @@ import {
 import { Box, TopBar, billStyles } from '../bill/parts';
 import { bookItemOf, defaultTextOf, textSourceOf } from '../bill/lineText';
 import { LineTextBlock, LineTextEditor } from '../bill/LineTextParts';
+import { okLeaves } from '../myDay/leave';
 
 export default function BillLineScreen({ route, navigation }) {
   const { id, mode = 'edit', line = null, kind = 'labor', tax = null } = route.params || {};
@@ -73,13 +74,13 @@ export default function BillLineScreen({ route, navigation }) {
     } catch (error) {
       const f = billError(error);
       if (f.kind === 'gone') {
-        Alert.alert(f.text, 'It is no longer on your day.', [{ text: 'OK', onPress: () => navigation.popToTop() }]);
+        Alert.alert(f.text, 'It is no longer on your day.', okLeaves(navigation, () => navigation.popToTop()));
         return;
       }
       // the office switched the lines off meanwhile (403 bill_lines_off): back to the bill, which
       // reads again and shows its lines read only
       if (f.linesOff) {
-        Alert.alert(f.text, null, [{ text: 'OK', onPress: () => navigation.goBack() }]);
+        Alert.alert(f.text, null, okLeaves(navigation, () => navigation.goBack()));
         return;
       }
       if (f.kind === 'failed') logError('Error saving a bill line:', error);

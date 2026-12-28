@@ -45,6 +45,7 @@ import WarehouseScreen from './src/screens/WarehouseScreen';
 import PaymentsScreen from './src/screens/PaymentsScreen';
 import ReceiptsScreen from './src/screens/ReceiptsScreen';
 import UnpaidScreen from './src/screens/UnpaidScreen';
+import { openVisit } from './src/myDay/leave';
 
 const Stack = createNativeStackNavigator();
 const navigation = createNavigationContainerRef();
@@ -117,7 +118,7 @@ function Screens() {
   useEffect(() => {
     if (userId === null || userId === undefined || !ready) return undefined;
     return listenTaps((id) => {
-      if (navigation.isReady()) navigation.navigate('Visit', { id });
+      if (navigation.isReady()) openVisit(navigation, id);
     });
   }, [userId, ready]);
 
