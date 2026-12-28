@@ -17,6 +17,8 @@ import { alreadyLine, commaHint, holderLine, moneyCents, paymentBody, tipButtons
 import { LOOK_AGAIN, answeredCount, attemptOf, linesLocked, noAnswer, runAttempt, startAttempt } from '../pay/attempts';
 import { BigHead, Choice, Field, MethodTiles, Pills, Section, payStyles } from '../pay/parts';
 import { Foot, MainButton, TopBar, billStyles } from '../bill/parts';
+import { attemptMoney } from '../pay/gone';
+import { useGone, useToPay } from '../pay/useGone';
 
 // a tip by Other would need its name: the five tiles are enough for a tip
 const TIP_METHODS = ['cash', 'check', 'card', 'zelle', 'venmo'];
@@ -24,6 +26,8 @@ const TIP_METHODS = ['cash', 'check', 'card', 'zelle', 'venmo'];
 export default function CashTipScreen({ route, navigation }) {
   const { id, visit, bill } = route.params || {};
   const insets = useSafeAreaInsets();
+  const gone = useGone(navigation, id, visit);
+  const toPay = useToPay(navigation, id, visit);
   const buttons = tipButtons(tipPresetsOf(bill), bill.total_cents);
   const kept = attemptOf(bill.id, 'tip');
   const view = kept ? kept.view : null;
@@ -63,16 +67,16 @@ export default function CashTipScreen({ route, navigation }) {
     redraw();
     const key = current.lines[0].rid;
     if (result.done) {
-      navigation.popTo('Pay', { id, visit, bill: result.data.bill, recorded: { key, line: `${usd(cents)} tip recorded` } });
+      toPay({ bill: result.data.bill, recorded: { key, line: `${usd(cents)} tip recorded` } });
       return;
     }
     if (result.already) {
-      navigation.popTo('Pay', { id, visit, bill: result.bill, recorded: { key: `already-${key}`, line: alreadyLine(result.already) } });
+      toPay({ bill: result.bill, recorded: { key: `already-${key}`, line: alreadyLine(result.already) } });
       return;
     }
     const f = result.failed;
     if (f.kind === 'failed') logError('Error recording a tip:', result.error);
-    if (f.kind === 'gone') { navigation.popToTop(); return; }
+    if (f.kind === 'gone') { gone(attemptMoney(current)); return; }
     setFailed(noAnswer(f) ? `${f.text} ${LOOK_AGAIN}` : f.text);
   };
 

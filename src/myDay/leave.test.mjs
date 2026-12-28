@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { StackRouter, CommonActions, StackActions } from '@react-navigation/routers';
-import { okLeaves, openVisit } from './leave.js';
+import { leaveVisit, okCloses, okLeaves, openVisit } from './leave.js';
 import { NOTE_KEPT, notSaved } from './notesPhotos.js';
 
 function app() {
@@ -26,7 +26,9 @@ function app() {
       return {
         isFocused: () => top().key === key,
         goBack: () => run({ ...CommonActions.goBack(), source: key }),
+        pop: (n) => run({ ...StackActions.pop(n), source: key }),
         popToTop: () => run({ ...StackActions.popToTop(), source: key }),
+        getState: () => state,
       };
     },
     get stack() { return state.routes.map((r) => (r.params?.id ? `${r.name} ${r.params.id}` : r.name)); },
@@ -65,17 +67,45 @@ test('the bill was left the same way: the other visit and its bill stay', () => 
   bill.popToTop();
   a.ref.navigate('Visit', { id: 31 });
   a.ref.navigate('Bill', { id: 31 });
-  press(okLeaves(bill, () => bill.popToTop()));
+  let stayed = 0;
+  press(okCloses(bill, 21, () => { stayed += 1; }));
   assert.deepEqual(a.stack, ['MyDay', 'Visit 31', 'Bill 31']);
+  assert.equal(stayed, 1);
 });
 
 test('the bill on the screen: OK goes to the day, past its visit', () => {
   const a = app();
   a.ref.navigate('Visit', { id: 21 });
   a.ref.navigate('Bill', { id: 21 });
-  const bill = a.screen();
-  press(okLeaves(bill, () => bill.popToTop()));
+  press(okCloses(a.screen(), '21'));
   assert.deepEqual(a.stack, ['MyDay']);
+});
+
+test('opened by a push over another visit: OK closes the visit taken and leaves the one under it', () => {
+  const a = app();
+  openVisit(a.ref, 31);
+  openVisit(a.ref, 21);
+  a.ref.navigate('Bill', { id: 21 });
+  press(okCloses(a.screen(), 21));
+  assert.deepEqual(a.stack, ['MyDay', 'Visit 31']);
+});
+
+test('the bill was left for its own visit: OK closes that visit too', () => {
+  const a = app();
+  a.ref.navigate('Visit', { id: 21 });
+  a.ref.navigate('Bill', { id: 21 });
+  const bill = a.screen();
+  bill.goBack();
+  press(okCloses(bill, 21));
+  assert.deepEqual(a.stack, ['MyDay']);
+});
+
+test('the first screen never closes, and another screen with the same id is not the visit', () => {
+  const a = app();
+  assert.equal(leaveVisit(a.screen(), 21), false);
+  a.ref.navigate('Notifications', { id: 21 });
+  assert.equal(leaveVisit(a.screen(), 21), false);
+  assert.deepEqual(a.stack, ['MyDay', 'Notifications 21']);
 });
 
 test('the visit is under its bill: nothing closes, and the visit asks the server again on return', () => {
@@ -108,15 +138,15 @@ test('a push about the visit on the screen opens nothing over it, whatever the t
   assert.deepEqual(a.stack, ['MyDay', 'Visit 21']);
 });
 
-test('every window whose OK leaves a screen asks first whether that screen is shown', () => {
+test('no screen leaves the visit blindly: the window asks first what is shown', () => {
   const dir = new URL('../screens/', import.meta.url);
-  for (const file of fs.readdirSync(dir)) {
-    const text = fs.readFileSync(new URL(file, dir), 'utf8');
-    assert.doesNotMatch(text, /text: 'OK', onPress: \(\) => navigation\.(goBack|popToTop)/, file);
+  const read = (file) => fs.readFileSync(new URL(file, dir), 'utf8');
+  for (const file of [...fs.readdirSync(dir), '../pay/MethodForm.js']) {
+    assert.doesNotMatch(read(file), /text: 'OK', onPress: \(\) => navigation\.goBack|popToTop\(/, file);
   }
   // the visit and the bill read again when the window came while they were not shown
   for (const file of ['VisitScreen.js', 'BillScreen.js']) {
-    assert.match(fs.readFileSync(new URL(file, dir), 'utf8'), /okLeaves\(navigation, .*, \(\) => \{ gone\.current = false; \}\)/, file);
+    assert.match(read(file), /ok(Leaves|Closes)\(navigation, .*, \(\) => \{ gone\.current = false; \}\)/, file);
   }
 });
 

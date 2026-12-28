@@ -26,13 +26,15 @@ import { NO_CHECK_NUMBER, OTHER_CHOICES, alreadyLine, askCheckNumber, chosenMeth
 import { LOOK_AGAIN, attemptOf, linesLocked, noAnswer, runAttempt, startAttempt } from './attempts';
 import { canEnterCard, entryLocked, entryOf } from './cardEntry';
 import { cardSdkReady } from './stripeSdk';
+import { MONEY_NONE, attemptMoney } from './gone';
 import { noteOf, shownOf } from './method';
 import { CheckPhotoRow, Choice, Field, MethodTiles, Section, payStyles } from './parts';
 import { Box } from '../bill/parts';
 
 // amount: { cents, part, error } of the Pay screen; partNote: its «Why only part?» note;
-// onRecorded({ key, line }) — the record went (or had gone) through
-export function useMethodForm({ id, visit, bill, amount, partNote, later, navigation, onRecorded }) {
+// onRecorded({ key, line }, bill) — the record went (or had gone) through, the server's bill after it; onGone(money) — the visit is
+// not the technician's any more (gone.js)
+export function useMethodForm({ id, visit, bill, amount, partNote, later, navigation, onRecorded, onGone }) {
   const billId = bill ? bill.id : null;
   const kept = billId ? attemptOf(billId, 'method') : null;
   // a card payment of this bill that went (or may have gone) to the server keeps the card
@@ -117,7 +119,7 @@ export function useMethodForm({ id, visit, bill, amount, partNote, later, naviga
       }
       const f = payError(error);
       if (f.kind === 'failed') logError('Error uploading a check photo:', error);
-      if (f.kind === 'gone') { navigation.popToTop(); return { stop: null }; }
+      if (f.kind === 'gone') { onGone(MONEY_NONE); return { stop: null }; }
       return { stop: `The photo of the check did not go. ${f.text}` };
     }
   };
@@ -164,12 +166,12 @@ export function useMethodForm({ id, visit, bill, amount, partNote, later, naviga
     redraw();
     if (result.done) {
       reset();
-      onRecorded({ key: attempt.lines[0].rid, line: recordedLine(result.data.payment) });
+      onRecorded({ key: attempt.lines[0].rid, line: recordedLine(result.data.payment) }, result.data.bill);
       return;
     }
     if (result.already) {
       reset();
-      onRecorded({ key: `already-${attempt.lines[0].rid}`, line: alreadyLine(result.already) });
+      onRecorded({ key: `already-${attempt.lines[0].rid}`, line: alreadyLine(result.already) }, result.bill);
       return;
     }
     // the server did not take the photo with the payment (nothing recorded: the attempt is gone)
@@ -181,7 +183,7 @@ export function useMethodForm({ id, visit, bill, amount, partNote, later, naviga
     }
     const f = result.failed;
     if (f.kind === 'failed') logError('Error recording a payment:', result.error);
-    if (f.kind === 'gone') { navigation.popToTop(); return; }
+    if (f.kind === 'gone') { onGone(attemptMoney(attempt)); return; }
     setFailed(noAnswer(f) ? `${f.text} ${LOOK_AGAIN}` : f.text);
   };
   const toTip = () => {

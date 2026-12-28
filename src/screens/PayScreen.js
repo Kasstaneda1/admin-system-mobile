@@ -30,8 +30,8 @@ import { colors } from '../constants/colors';
 import useLongField from '../utils/useLongField';
 import useFieldInSight from '../utils/useFieldInSight';
 import { billAPI, payAPI } from '../services/api';
-import { forgetBill } from '../pay/attempts';
-import { forgetEntry } from '../pay/cardEntry';
+import { attemptOf, forgetBill } from '../pay/attempts';
+import { entryOf, forgetEntry } from '../pay/cardEntry';
 import { canPayOnline } from '../pay/online';
 import { logError } from '../utils/logError';
 import { keptWords } from '../session/typed';
@@ -51,6 +51,8 @@ import { Chip, Field, History, Numbers, Pills, Section, payStyles } from '../pay
 import { depositPayRows, historyLabel } from '../deposit/model';
 import { Box, Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
 import { DEPOSIT_NOTE, afterLine, ownBill, payDeposit } from '../bill/deposit';
+import { payMoney } from '../pay/gone';
+import { useGone } from '../pay/useGone';
 
 
 export default function PayScreen({ route, navigation }) {
@@ -61,6 +63,17 @@ export default function PayScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(Date.now());
   const seq = useRef(0);
+  const gone = useGone(navigation, id, visit);
+  // what this screen knows of the money, should the visit be gone (pay/gone.js)
+  const paidLine = useRef(null);
+  const voided = useRef(null);                          // its key: a payment was voided after it, no «recorded» any more
+  if (recorded && recorded.key !== voided.current) paidLine.current = recorded.line;
+  const moneyNow = useRef(null);
+  moneyNow.current = () => payMoney({
+    line: paidLine.current,
+    attempts: bill ? ['method', 'card', 'tip'].map((flow) => attemptOf(bill.id, flow)) : [],
+    entry: bill ? entryOf(bill.id) : null,
+  });
 
   const load = useCallback(async () => {
     const n = ++seq.current;
@@ -77,13 +90,20 @@ export default function PayScreen({ route, navigation }) {
       const failed = payError(error);
       if (failed.code === 'no_bill') { setBill(null); setProblem(null); return; }
       if (failed.kind === 'failed') logError('Error loading the bill to pay:', error);
-      if (failed.kind === 'gone') { navigation.popToTop(); return; }
+      if (failed.kind === 'gone') { gone(moneyNow.current()); return; }
       setProblem(failed);
     } finally {
       if (n === seq.current) setLoading(false);
     }
-  }, [id, navigation]);
+  }, [id, gone]);
   useFocusEffect(useCallback(() => { setTick(Date.now()); load(); }, [load]));
+  // The bill in the answer of a record or a void: as GET …/bill, only without online_payments
+  // (Pay online, the card in this app) — what was read before stays until the next reading
+  const showAnswer = useCallback((next) => setBill((b) => (b && b.id === next.id && !next.online_payments
+    ? { ...next, online_payments: b.online_payments } : next)), []);
+  // back with a record: the server's bill comes with it. This screen may be shown already (Back while
+  // it was sent), then no focus comes: the old balance must not stay by «recorded»
+  useEffect(() => { if (lastBill) showAnswer(lastBill); }, [lastBill, showAnswer]);
   // the void links count their minutes down
   useEffect(() => {
     const t = setInterval(() => setTick(Date.now()), 30000);
@@ -104,9 +124,13 @@ export default function PayScreen({ route, navigation }) {
   const toCollect = useRef(false);                       // «Collect $X now»: go there once it is drawn
   const scrollToCollect = () => { if (scroll.current) scroll.current.scrollTo({ y: Math.max(0, collectY.current - 8), animated: true }); };
   // a new record (here, or back from the card or tip screens): the amount starts over at the full
-  // balance, the choice waits; the page goes up to the green line
+  // balance, the choice waits; the page goes up to the green line; the bill is read again, once
+  // for a record (its own record reads it by itself, below: this screen may be closed by then)
+  const readFor = useRef(null);
   useEffect(() => {
     if (recordKey) {
+      if (readFor.current !== recordKey) load();
+      readFor.current = recordKey;
       setPick('full');
       setTyped('');
       setReason(null);
@@ -114,7 +138,7 @@ export default function PayScreen({ route, navigation }) {
       setChanging(false);
       if (scroll.current) scroll.current.scrollTo({ y: 0, animated: false });
     }
-  }, [recordKey]);
+  }, [recordKey, load]);
 
   const due = bill ? dueOf(bill) : 0;
   // the deposit asked on the bill: the amount at first (a3), until Change
@@ -144,8 +168,16 @@ export default function PayScreen({ route, navigation }) {
   const sentLater = bill ? laterOf(bill, later) : null;
   const form = useMethodForm({
     id, visit, bill, amount, partNote: depositCents ? DEPOSIT_NOTE : note, later: sentLater, navigation,
-    // the record went: the green line and «Collect $X now» or Later; the bill is read again
-    onRecorded: (r) => { navigation.setParams({ recorded: r }); load(); },
+    // the record went: the green line and «Collect $X now» or Later, over the server's bill; the bill
+    // is read again also when the technician left meanwhile (a visit taken: the window says it)
+    onRecorded: (r, after) => {
+      paidLine.current = r.line;
+      readFor.current = r.key;
+      if (after) showAnswer(after);
+      navigation.setParams({ recorded: r });
+      load();
+    },
+    onGone: gone,
   });
   // back from the card or tip screens with a record: the next payment starts from no method
   const resetForm = form.reset;
@@ -208,7 +240,9 @@ export default function PayScreen({ route, navigation }) {
     setVoidFailed(null);
     try {
       const data = await payAPI.void(id, voiding.payment.id, body.reason);
-      if (data && data.bill) setBill(data.bill);
+      if (data && data.bill) showAnswer(data.bill);
+      voided.current = recorded ? recorded.key : null;
+      paidLine.current = null;
       setVoiding(null);
     } catch (e) {
       const failed = payError(e);

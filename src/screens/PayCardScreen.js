@@ -21,6 +21,8 @@ import { alreadyLine, chargeOf, paymentBody, tipForChoices, tipForLine, tipParts
 import { LOOK_AGAIN, answeredCount, attemptOf, linesLocked, noAnswer, runAttempt, startAttempt } from '../pay/attempts';
 import { Choice, Section, payStyles } from '../pay/parts';
 import { Box, Foot, MainButton, TopBar, billStyles } from '../bill/parts';
+import { attemptMoney } from '../pay/gone';
+import { useGone, useToPay } from '../pay/useGone';
 
 export default function PayCardScreen({ route, navigation }) {
   const { id, visit, bill, part = false, note = '', later = null } = route.params || {};
@@ -30,6 +32,8 @@ export default function PayCardScreen({ route, navigation }) {
   const cents = view ? view.cents : route.params.cents;
   const tipCents = view ? view.tipCents : (route.params.tipCents || 0);
   const insets = useSafeAreaInsets();
+  const gone = useGone(navigation, id, visit);
+  const toPay = useToPay(navigation, id, visit);
   const [forKey, setForKey] = useState(view ? view.forKey : 'me');
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(!kept ? null : kept.uncertain ? `No answer from the server. ${LOOK_AGAIN}`
@@ -70,16 +74,16 @@ export default function PayCardScreen({ route, navigation }) {
     const key = current.lines[0].rid;
     if (result.done) {
       const line = `${usd(cents)} card${tipCents > 0 ? ` + ${usd(tipCents)} tip` : ''} recorded`;
-      navigation.popTo('Pay', { id, visit, bill: result.data.bill, recorded: { key, line } });
+      toPay({ bill: result.data.bill, recorded: { key, line } });
       return;
     }
     if (result.already) {
-      navigation.popTo('Pay', { id, visit, bill: result.bill, recorded: { key: `already-${key}`, line: alreadyLine(result.already) } });
+      toPay({ bill: result.bill, recorded: { key: `already-${key}`, line: alreadyLine(result.already) } });
       return;
     }
     const f = result.failed;
     if (f.kind === 'failed') logError('Error recording a card payment:', result.error);
-    if (f.kind === 'gone') { navigation.popToTop(); return; }
+    if (f.kind === 'gone') { gone(attemptMoney(current)); return; }
     setFailed(noAnswer(f) ? `${f.text} ${LOOK_AGAIN}` : f.text);
   };
 

@@ -33,6 +33,8 @@ import { RETURN_URL, stripeSdk } from '../pay/stripeSdk';
 import SignaturePad from '../approve/SignaturePad';
 import { BigHead, Choice, Field, Section, payStyles } from '../pay/parts';
 import { Box, Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
+import { cardMoney, cardUnsure } from '../pay/gone';
+import { useGone } from '../pay/useGone';
 
 export default function PayCardEntryScreen({ route, navigation }) {
   const { id, visit, bill: firstBill, part = false } = route.params || {};
@@ -69,6 +71,7 @@ export default function PayCardEntryScreen({ route, navigation }) {
   const [arrived, setArrived] = useState(null);
   const [since, setSince] = useState(attempt.going ? Date.now() : null);
   const pad = useRef(null);
+  const gone = useGone(navigation, id, visit);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -97,7 +100,9 @@ export default function PayCardEntryScreen({ route, navigation }) {
     // another card after a charge went out: the PaymentIntent is checked against the first card
     // (stripe-ios 25.9 compares the fingerprint) — a new attempt, a new signature (the Architect on #66)
     // an unclear attempt whose sheet was lost keeps its ids: the server decides at Charge (the Architect on #67)
+    const before = { ...attempt };
     if (cardReopen(attempt) === 'again') again(null);
+    attempt.earlier = cardUnsure(before);                 // the card before this one may be charged (pay/gone.js)
     setOpening(true);
     setProblem(null);
     try {
@@ -133,7 +138,7 @@ export default function PayCardEntryScreen({ route, navigation }) {
       if (!alive.current) return;
       const no = cardError(error);
       if (no.kind === 'failed') logError('Error opening the card form:', error);
-      if (no.kind === 'gone') { navigation.popToTop(); return; }
+      if (no.kind === 'gone') { gone(cardMoney(before)); return; }
       setProblem(no.text);
     } finally {
       if (alive.current) setOpening(false);
@@ -148,6 +153,8 @@ export default function PayCardEntryScreen({ route, navigation }) {
     if (!name) { setProblem('Type the name of who signs.'); return; }
     setCharging(true);
     setProblem(null);
+    // an earlier press without a clear answer: this one's 404 would forget it (cardEntry.js)
+    const before = { ...attempt };
     try {
       if (!attempt.known) {
         try { attempt.known = onlineIds((await billAPI.get(id)).bill); } catch (e) { attempt.known = onlineIds(firstBill); }
@@ -172,7 +179,7 @@ export default function PayCardEntryScreen({ route, navigation }) {
       const next = confirmStep(result, attempt.outcome);
       if (next.step === 'wait') { wait(); return; }
       if (next.step === 'again') { again(next.text); return; }
-      if (next.step === 'refusal') { afterRefusal(next.error); return; }
+      if (next.step === 'refusal') { afterRefusal(next.error, before); return; }
       // the sheet failed before our handler: nothing went to the server, the attempt stays as it was
       // while unclear that means the sheet is gone: «Change» comes back, on the same attempt (the Architect on #67)
       if (next.step === 'form') { if (attempt.unclear) attempt.formLost = true; setProblem(next.text); return; }
@@ -185,8 +192,7 @@ export default function PayCardEntryScreen({ route, navigation }) {
       if (!alive.current) return;
       const no = cardError(error);
       if (no.kind === 'failed') logError('Error charging the card:', error);
-      if (no.kind === 'gone') { navigation.popToTop(); return; }
-      afterRefusal(no);
+      afterRefusal(no, before);
     } finally {
       if (alive.current) { setCharging(false); redraw(); }
     }
@@ -203,7 +209,8 @@ export default function PayCardEntryScreen({ route, navigation }) {
     if (pad.current) pad.current.clear();
     setProblem(text);
   };
-  const afterRefusal = (no) => {
+  const afterRefusal = (no, before) => {
+    if (no.kind === 'gone') { gone(cardMoney(before)); return; }
     if (no.next === 'wait') { wait(); return; }
     if (no.next === 'again') { again(no.text); return; }
     if (no.next === 'restart') { dropEntry(billId); setProblem(no.text); setPhase('restart'); return; }

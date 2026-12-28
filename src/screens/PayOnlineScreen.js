@@ -20,9 +20,11 @@ import QrCode from '../pay/QrCode';
 import { BigHead, payStyles } from '../pay/parts';
 import { Box, Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
 import { useShowFailure } from '../pay/useShowFailure';
+import { useGone } from '../pay/useGone';
 
 export default function PayOnlineScreen({ route, navigation }) {
-  const { id, bill: firstBill, cents = null, part = false } = route.params || {};
+  const { id, visit = null, bill: firstBill, cents = null, part = false } = route.params || {};
+  const gone = useGone(navigation, id, visit);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [bill, setBill] = useState(firstBill);
@@ -68,12 +70,12 @@ export default function PayOnlineScreen({ route, navigation }) {
       if (!alive.current) return;
       const no = linkError(error);
       if (no.kind === 'failed') logError('Error making the pay link:', error);
-      if (no.kind === 'gone') { navigation.popToTop(); return; }
+      if (no.kind === 'gone') { gone(); return; }
       setFailed(no.text);
     } finally {
       if (alive.current) setMaking(false);
     }
-  }, [id, part, cents, navigation]);
+  }, [id, part, cents, gone]);
   useEffect(() => { make(); }, [make]);
 
   const check = useCallback(async () => {

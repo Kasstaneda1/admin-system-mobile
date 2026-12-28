@@ -21,7 +21,7 @@ import {
 import { Box, TopBar, billStyles } from '../bill/parts';
 import { bookItemOf, defaultTextOf, textSourceOf } from '../bill/lineText';
 import { LineTextBlock, LineTextEditor } from '../bill/LineTextParts';
-import { okLeaves } from '../myDay/leave';
+import { okCloses, okLeaves } from '../myDay/leave';
 
 export default function BillLineScreen({ route, navigation }) {
   const { id, mode = 'edit', line = null, kind = 'labor', tax = null } = route.params || {};
@@ -74,7 +74,7 @@ export default function BillLineScreen({ route, navigation }) {
     } catch (error) {
       const f = billError(error);
       if (f.kind === 'gone') {
-        Alert.alert(f.text, 'It is no longer on your day.', okLeaves(navigation, () => navigation.popToTop()));
+        Alert.alert(f.text, 'It is no longer on your day.', okCloses(navigation, id));
         return;
       }
       // the office switched the lines off meanwhile (403 bill_lines_off): back to the bill, which
