@@ -42,6 +42,7 @@ import SignaturePad from '../approve/SignaturePad';
 import { companyTerms, consentOf, signerLine } from '../sign/model';
 import { acks } from '../ack/store';
 import { okLeaves } from '../myDay/leave';
+import { GONE_TITLE, goneText } from '../pay/gone';
 
 export default function AckScreen({ route, navigation }) {
   // back: the word of the back button — the screen it goes back to (Visit, or Bill)
@@ -146,7 +147,7 @@ export default function AckScreen({ route, navigation }) {
     setPending(await acks.pendingOf(id, userId));
     setSaid(`Signature not saved: ${String(r.failed && r.failed.text ? r.failed.text : 'try again').replace(/[.\s]*$/, '')}.`);
     if (r.result === 'gone') {
-      Alert.alert('The visit changed', r.failed.text, okLeaves(navigation, () => navigation.goBack()));
+      Alert.alert(GONE_TITLE, goneText(visit), okLeaves(navigation, () => navigation.goBack()));
     } else {
       load();
     }

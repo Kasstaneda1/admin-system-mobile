@@ -62,6 +62,7 @@ import { SendSheet } from '../bill/CopyParts';
 import { copyRequired } from '../bill/copy';
 import { nextTodayOf } from '../myDay/access';
 import { okLeaves } from '../myDay/leave';
+import { GONE_TITLE, goneText } from '../pay/gone';
 import { NOTE_KEPT, canAddExtras, noteBody, noteError, noteReady, noteRequest, notSaved, requestOf, photoError, photoFile, photosOf, photosTitle } from '../myDay/notesPhotos';
 import { ExtrasRow, NoteSheet, PhotoGrid, PhotoSheet, PhotoViewer } from '../myDay/visitExtras';
 import { SEEN_REST_MS, onScreen, seenError, toSend } from '../myDay/officeSeen';
@@ -97,6 +98,8 @@ export default function VisitScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const loadSeq = useRef(0);
   const gone = useRef(false);
+  const whose = useRef(null);                            // the visit as last known: the client in the window
+  whose.current = shown && shown.visit;
   const seenHold = useRef(false);                        // «Seen» got no answer: wait for a fresh card
   const insets = useSafeAreaInsets();
 
@@ -106,7 +109,7 @@ export default function VisitScreen({ route, navigation }) {
     if (gone.current) return;
     gone.current = true;
     await updateMyDay((cache) => dropCard(cache, userId, id), mark);
-    Alert.alert('This visit was changed by the office', 'It is no longer on your day.',
+    Alert.alert(GONE_TITLE, goneText(whose.current),
       okLeaves(navigation, () => navigation.goBack(), () => { gone.current = false; }));
   }, [id, userId, navigation]);
 

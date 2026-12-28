@@ -41,6 +41,7 @@ import { billDiagnosis, diagnosisOf, readOnlyDiagnosis } from '../diagnosis/mode
 import { DiagnosisBody, DiagnosisHead, DiagnosisSheet } from '../diagnosis/parts';
 import { useDiagnosis } from '../diagnosis/useDiagnosis';
 import { okCloses } from '../myDay/leave';
+import { GONE_TITLE, goneText } from '../pay/gone';
 import { billView } from '../perms/model';
 import { canApprove } from '../approve/model';
 import { POLL_MS, depositOf, ownBill, requestBody, requestError, sheetOf } from '../bill/deposit';
@@ -61,12 +62,12 @@ export default function BillScreen({ route, navigation }) {
   const seq = useRef(0);
   const gone = useRef(false);
 
-  const leave = useCallback((text) => {
+  const leave = useCallback(() => {
     if (gone.current) return;
     gone.current = true;
-    Alert.alert(text, 'It is no longer on your day.',
+    Alert.alert(GONE_TITLE, goneText(visit),
       okCloses(navigation, id, () => { gone.current = false; }));
-  }, [navigation, id]);
+  }, [navigation, id, visit]);
 
   // A bill the server answered: shown; the message field follows it unless it is being typed
   const show = useCallback((next) => {
@@ -99,7 +100,7 @@ export default function BillScreen({ route, navigation }) {
       if (n !== seq.current) return;
       const failed = billError(error);
       if (failed.kind === 'none') { setNone(true); setProblem(null); return; }
-      if (failed.kind === 'gone') { leave(failed.text); return; }
+      if (failed.kind === 'gone') { leave(); return; }
       if (failed.kind === 'failed') logError('Error loading a bill:', error);
       setProblem(failed);
     } finally {
@@ -125,7 +126,7 @@ export default function BillScreen({ route, navigation }) {
     } catch (error) {
       const said = taxRefusal(error);
       const failed = said ? { kind: 'refused', text: said } : billError(error);
-      if (failed.kind === 'gone') leave(failed.text);
+      if (failed.kind === 'gone') leave();
       else {
         if (failed.kind === 'failed') logError('Error changing a bill:', error);
         Alert.alert(failed.text);
@@ -193,8 +194,8 @@ export default function BillScreen({ route, navigation }) {
   const goOwn = useCallback(() => {
     const kind = ownNext.current;
     ownNext.current = null;
-    if (kind) navigation.navigate('BillLine', { id, mode: 'new', kind, tax: bill ? { rate: bill.tax_rate, name: bill.tax_name, off: bill.tax_off === true } : null });
-  }, [navigation, id, bill]);
+    if (kind) navigation.navigate('BillLine', { id, visit, mode: 'new', kind, tax: bill ? { rate: bill.tax_rate, name: bill.tax_name, off: bill.tax_off === true } : null });
+  }, [navigation, id, visit, bill]);
   const own = (tab) => {
     ownNext.current = tab === 'material' ? 'part' : 'labor';
     setBookOpen(null);
@@ -208,11 +209,11 @@ export default function BillScreen({ route, navigation }) {
     current: bill && bill.status === 'draft' ? diagnosisOf(bill) : null,
     visit,
     onAnswer: ({ diagnosis }) => { if (diagnosis) setBill((b) => (b ? { ...b, diagnosis } : b)); },
-    onGone: () => leave('This visit was changed by the office'),
+    onGone: leave,
   });
   const diagBlock = ownBill(bill, id) ? billDiagnosis(bill) : readOnlyDiagnosis(billDiagnosis(bill));
 
-  const openLine = (line) => navigation.navigate('BillLine', { id, mode: 'edit', line, tax: { rate: bill.tax_rate, name: bill.tax_name, off: bill.tax_off === true } });
+  const openLine = (line) => navigation.navigate('BillLine', { id, visit, mode: 'edit', line, tax: { rate: bill.tax_rate, name: bill.tax_name, off: bill.tax_off === true } });
 
   // ---------- the tax ----------
   const [taxOpen, setTaxOpen] = useState(false);
@@ -267,7 +268,7 @@ export default function BillScreen({ route, navigation }) {
       setDepOpen(false);
     } catch (error) {
       const failed = requestError(error, { company: bill.company && (bill.company.name || bill.company.legal_name), paid: sheetOf(bill).paid });
-      if (failed.kind === 'gone') { setDepOpen(false); leave(failed.text); return; }
+      if (failed.kind === 'gone') { setDepOpen(false); leave(); return; }
       if (failed.kind === 'failed') logError('Error asking for a deposit:', error);
       setDepFail(failed.text);
       if (failed.reload) load();

@@ -22,7 +22,8 @@ import { billError, blockersOf, issueAsk, issuedText, overApproval, previewOf, r
 import { canApprove } from '../approve/model';
 import { previewDiagnosis } from '../diagnosis/model';
 import { Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
-import { okCloses } from '../myDay/leave';
+import { okCloses, openNext } from '../myDay/leave';
+import { GONE_TITLE, goneText, ofClient } from '../pay/gone';
 
 export default function BillPreviewScreen({ route, navigation }) {
   const { id, visit = null } = route.params || {};
@@ -67,30 +68,31 @@ export default function BillPreviewScreen({ route, navigation }) {
       setBill(data.bill);
       const label = data.label || (data.bill && data.bill.label) || '';
       // the next step is giving it (design send): the send screen, back goes to the bill
-      Alert.alert(`Bill ${label} is final`, issuedText(data.bill),
-        [{ text: 'OK', onPress: () => navigation.replace('BillSend', { id, visit }) }]);
+      Alert.alert(`Bill ${label} is final`, ofClient(visit, issuedText(data.bill)),
+        [{ text: 'OK', onPress: () => openNext(navigation, route, 'BillSend', { id, visit }) }]);
     } catch (error) {
       const failed = billError(error, { issue: true, company: bill.company && (bill.company.name || bill.company.legal_name) });
       if (failed.kind === 'gone') {
-        Alert.alert(failed.text, 'It is no longer on your day.', okCloses(navigation, id));
+        Alert.alert(GONE_TITLE, goneText(visit), okCloses(navigation, id));
         return;
       }
       if (failed.kind === 'failed') logError('Error issuing a bill:', error);
       if (failed.reapprove) {
         // the customer approves the new amount on the Approve screen (src/approve)
-        Alert.alert('The bill is not final yet', failed.text, [
+        // — only from this one: over another visit the window only says it
+        Alert.alert('The bill is not final yet', ofClient(visit, failed.text), navigation.isFocused() ? [
           { text: 'Not now', style: 'cancel' },
-          { text: 'Approve again', onPress: () => navigation.navigate('Approve', { id, visit, again: true, back: 'Preview' }) },
-        ]);
+          { text: 'Approve again', onPress: () => { if (navigation.isFocused()) navigation.navigate('Approve', { id, visit, again: true, back: 'Preview' }); } },
+        ] : undefined);
         load();
         return;
       }
-      Alert.alert('The bill is not final yet', failed.text);
+      Alert.alert('The bill is not final yet', ofClient(visit, failed.text));
       if (failed.kind === 'refused') load();
     } finally {
       setIssuing(false);
     }
-  }, [bill, issuing, id, visit, navigation, load]);
+  }, [bill, issuing, id, visit, navigation, route, load]);
 
   const askIssue = () => {
     const ask = issueAsk(bill);

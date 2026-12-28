@@ -351,6 +351,22 @@ for (const c of SCREENS.slice(0, 2)) {
     assert.match(s.paramsOf('Pay').recorded.line, /recorded$/);
     assert.match(s.alerts[0].title, /recorded$/);
   });
+  // the Architect on #146: Pay is on top, but it is the other visit's
+  test(`${c.name}: Back, then Pay of another visit, then recorded — the line goes to its own Pay`, async () => {
+    const { s, answer } = await opened();
+    await s.back();
+    const other = { ...VISIT, id: 31, client_name: 'Omar Reyes' };
+    await s.open('Visit', { id: 31 }, { over: true });
+    await s.open('Pay', { id: 31, visit: other, bill: BILL }, { over: true, real: false });
+    answer.yes({ payment: ROW, bill: BILL, created: true });
+    await s.rest();
+    assert.deepEqual(s.stack, ['MyDay', 'Visit 21', 'Pay 21', 'Visit 31', 'Pay 31']);
+    assert.match(s.paramsOf('Pay', 21).recorded.line, /recorded$/);
+    assert.equal(s.paramsOf('Pay', 31).recorded, undefined);
+    assert.equal(s.alerts.length, 1);
+    assert.match(s.alerts[0].title, /recorded$/);
+    assert.equal(s.alerts[0].text, 'Lena Haddad');
+  });
   test(`${c.name}: left the visit altogether, then recorded — a window, the other visit stays`, async () => {
     const { s, answer } = await opened();
     while (s.stack.length > 1) await s.back();
@@ -442,4 +458,5 @@ test('the words: nothing sent, sent without an answer, a part recorded', () => {
   assert.equal(payMoney({ attempts: [null, { answered: {}, uncertain: false }], entry: { requestId: 'r' } }), null);
   assert.equal(payMoney({ line: '$95.00 cash recorded', attempts: [{ answered: {}, uncertain: true }] }), `$95.00 cash recorded. ${MONEY_MAYBE}`);
   assert.equal(goneText({ client_name: ' ' }, null), GONE_DAY);
+  assert.equal(goneText({ client_name: 'Ivan P.' }), `Ivan P. ${GONE_DAY}`);
 });

@@ -30,6 +30,7 @@ import { NOTE_NOT_SENT, noteBody, noteError, noteRequest, requestOf } from '../m
 import { openRoute } from '../myDay/phoneLinks';
 import { NoticeBar } from '../myDay/parts';
 import { HintBox, HomeMissing, HomeRow, StopDot, StopRow, TellSheet } from '../myDay/routeParts';
+import { GONE_TITLE, goneText } from '../pay/gone';
 import Icon from '../myDay/Icon';
 
 const MAP_HEIGHT = 280;
@@ -139,6 +140,7 @@ export default function RouteScreen({ route: nav, navigation }) {
   };
   const about = tell || telling.current;               // closed while it is being sent: its words too
   useTyped(`tell:${about ? about.key : null}`, () => ((tell || telling.current) && own.trim() ? { own, send: requestOf(send) } : null));
+  const tellClient = tell && view ? (view.stops.find((st) => st.visitId === tell.noteVisitId) || {}).client : null;
   const sendTell = useCallback(async () => {
     if (!tell || busy.current) return;
     busy.current = true;
@@ -166,15 +168,15 @@ export default function RouteScreen({ route: nav, navigation }) {
         words.settled();
         setSend(null);
         setTell(null);
-        Alert.alert(failed.kind === 'gone' ? 'This visit was changed by the office' : failed.text);
+        if (failed.kind === 'gone') Alert.alert(GONE_TITLE, goneText({ client_name: tellClient }));
+        else Alert.alert(failed.text);
         load();
       }
     } finally {
       busy.current = false;
       telling.current = null;
     }
-  }, [tell, own, send, userId, date, load]);
-  const tellClient = tell && view ? (view.stops.find((st) => st.visitId === tell.noteVisitId) || {}).client : null;
+  }, [tell, tellClient, own, send, userId, date, load]);
 
   const notice = problem && data ? routeNoticeText(problem, data.savedAt, now) : null;
 
