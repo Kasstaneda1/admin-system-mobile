@@ -189,6 +189,31 @@ test('Pay: the payment and the reading of the bill both meet the 404 — one win
   only(s, MONEY_NONE);
 });
 
+test('Pay: the reading of the bill meets the 404 first, then the payment — the news of the money is told too', async () => {
+  const answer = later();
+  const { s, screen } = await on('Pay', {}, (st) => { st.api['payAPI.record'] = answer.call; });
+  screen.rest = s.rest;
+  await SCREENS[2].send(screen);
+  s.api['billAPI.get'] = async () => { throw gone(); };
+  await s.open('Visit', { id: 31 }, { over: true });
+  await s.back();                                        // shown again: the bill is read again
+  assert.deepEqual(said(s), [goneText(VISIT, null)]);
+  answer.no(gone());
+  await s.rest();
+  assert.deepEqual(said(s), [goneText(VISIT, null), goneText(VISIT, MONEY_NONE)]);
+});
+
+test('Pay: recorded on Pay itself — the bill is read again once, the old one does not come back', async () => {
+  const { s, screen } = await on('Pay');
+  screen.rest = s.rest;
+  let reads = 0;
+  s.api['billAPI.get'] = async () => { reads += 1; return { bill: { ...BILL, payments: [ROW], paid_cents: 9500, balance_cents: 0, payment_status: 'paid' } }; };
+  s.api['payAPI.record'] = async () => ({ payment: ROW, bill: BILL, created: true });
+  await SCREENS[2].send(screen);
+  assert.equal(reads, 1);
+  assert.equal(screen.has('Collect'), false);
+});
+
 test('Pay: opened on a visit already taken — the window, no words of money', async () => {
   const { s } = await on('Pay', {}, (st) => { st.api['billAPI.get'] = async () => { throw gone(); }; });
   only(s, null);
@@ -320,17 +345,17 @@ for (const [how, cardApi] of [['Charge again', 'again'], ['Change, before the fo
 }
 
 for (const c of SCREENS.slice(0, 2)) {
-  const steps = c.name === 'PayCard' ? ['Pay', 'PayTip'] : ['Pay'];
   const opened = async () => {
     const s = makeStand();
     const answer = later();
     s.api['billAPI.get'] = async () => ({ bill: BILL });
     s.api['payAPI.record'] = answer.call;
     await s.open('Visit', { id: 21 });
-    for (const name of steps) await s.open(name, { id: 21, visit: VISIT, bill: BILL });
+    const pay = await s.open('Pay', { id: 21, visit: VISIT, bill: BILL });
+    if (c.name === 'PayCard') await s.open('PayTip', { id: 21, visit: VISIT, bill: BILL });
     const screen = await s.open(c.name, { id: 21, visit: VISIT, bill: BILL, ...c.params });
     await c.send(screen);
-    return { s, answer };
+    return { s, answer, pay };
   };
   test(`${c.name}: Back while it is sent, then recorded — Pay with its line, no old amount left to send`, async () => {
     const { s, answer } = await opened();
@@ -340,6 +365,38 @@ for (const c of SCREENS.slice(0, 2)) {
     assert.deepEqual(s.stack, ['MyDay', 'Visit 21', 'Pay 21']);
     assert.match(s.paramsOf('Pay').recorded.line, /recorded$/);
     assert.deepEqual(s.alerts, []);
+  });
+  // QA on #146: Pay is shown already when the answer comes — no focus, so nothing read the bill again
+  const row = c.name === 'CashTip' ? { ...ROW, kind: 'tip', amount_cents: 1900 } : ROW;
+  const after = c.name === 'CashTip' ? { ...BILL, payments: [row] }
+    : { ...BILL, payments: [row], paid_cents: 9500, balance_cents: 0, payment_status: 'paid' };
+  for (const [how, read] of [['the reading is on its way', () => new Promise(() => {})], ['no connection to read it', async () => { throw lost(); }]]) {
+    test(`${c.name}: Back to Pay, then recorded — Pay has the server's bill at once, ${how}`, async () => {
+      const { s, answer, pay } = await opened();
+      while (s.stack.length > 3) await s.back();
+      const due = () => pay.find((p) => p.rows && p.rows[0] && p.rows[0].key === 'total').rows.find((r) => r.key === 'due').value;
+      assert.equal(due(), '$95.00');
+      let reads = 0;
+      s.api['billAPI.get'] = () => { reads += 1; return read(); };
+      answer.yes({ payment: row, bill: after, created: true });
+      await s.rest();
+      assert.equal(reads, 1);
+      assert.equal(due(), c.name === 'CashTip' ? '$95.00' : '$0.00');
+      assert.equal(pay.find((p) => p.rows && p.onVoid !== undefined).rows.length, 1);   // the record is in History
+      if (c.name === 'PayCard') for (const words of ['Collect', 'Record $']) assert.equal(pay.has(words), false);
+    });
+  }
+  test(`${c.name}: Back to Pay, then recorded — an older reading of the bill does not bring the old balance back`, async () => {
+    const { s, answer, pay } = await opened();
+    const old = later();
+    s.api['billAPI.get'] = old.call;
+    while (s.stack.length > 3) await s.back();           // Pay is shown: it reads the bill
+    s.api['billAPI.get'] = async () => ({ bill: after });
+    answer.yes({ payment: row, bill: after, created: true });
+    await s.rest();
+    old.yes({ bill: BILL });
+    await s.rest();
+    assert.equal(pay.find((p) => p.rows && p.onVoid !== undefined).rows.length, 1);
   });
   test(`${c.name}: Back, then a push opens another visit, then recorded — that visit stays, Pay is right under it`, async () => {
     const { s, answer } = await opened();

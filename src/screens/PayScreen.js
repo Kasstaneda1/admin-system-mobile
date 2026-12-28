@@ -97,6 +97,9 @@ export default function PayScreen({ route, navigation }) {
     }
   }, [id, gone]);
   useFocusEffect(useCallback(() => { setTick(Date.now()); load(); }, [load]));
+  // back with a record: the server's bill comes with it. This screen may be shown already (Back while
+  // it was sent), then no focus comes: the old balance must not stay by «recorded»
+  useEffect(() => { if (lastBill) setBill(lastBill); }, [lastBill]);
   // the void links count their minutes down
   useEffect(() => {
     const t = setInterval(() => setTick(Date.now()), 30000);
@@ -117,9 +120,10 @@ export default function PayScreen({ route, navigation }) {
   const toCollect = useRef(false);                       // «Collect $X now»: go there once it is drawn
   const scrollToCollect = () => { if (scroll.current) scroll.current.scrollTo({ y: Math.max(0, collectY.current - 8), animated: true }); };
   // a new record (here, or back from the card or tip screens): the amount starts over at the full
-  // balance, the choice waits; the page goes up to the green line
+  // balance, the choice waits; the page goes up to the green line; the bill is read again
   useEffect(() => {
     if (recordKey) {
+      load();
       setPick('full');
       setTyped('');
       setReason(null);
@@ -127,7 +131,7 @@ export default function PayScreen({ route, navigation }) {
       setChanging(false);
       if (scroll.current) scroll.current.scrollTo({ y: 0, animated: false });
     }
-  }, [recordKey]);
+  }, [recordKey, load]);
 
   const due = bill ? dueOf(bill) : 0;
   // the deposit asked on the bill: the amount at first (a3), until Change
@@ -157,8 +161,8 @@ export default function PayScreen({ route, navigation }) {
   const sentLater = bill ? laterOf(bill, later) : null;
   const form = useMethodForm({
     id, visit, bill, amount, partNote: depositCents ? DEPOSIT_NOTE : note, later: sentLater, navigation,
-    // the record went: the green line and «Collect $X now» or Later; the bill is read again
-    onRecorded: (r) => { paidLine.current = r.line; navigation.setParams({ recorded: r }); load(); },
+    // the record went: the green line and «Collect $X now» or Later; a new key reads the bill again
+    onRecorded: (r) => { paidLine.current = r.line; navigation.setParams({ recorded: r }); },
     onGone: gone,
   });
   // back from the card or tip screens with a record: the next payment starts from no method
