@@ -22,7 +22,7 @@ import { billError, blockersOf, issueAsk, issuedText, overApproval, previewOf, r
 import { canApprove } from '../approve/model';
 import { previewDiagnosis } from '../diagnosis/model';
 import { Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
-import { okLeaves } from '../myDay/leave';
+import { okCloses } from '../myDay/leave';
 
 export default function BillPreviewScreen({ route, navigation }) {
   const { id, visit = null } = route.params || {};
@@ -72,7 +72,7 @@ export default function BillPreviewScreen({ route, navigation }) {
     } catch (error) {
       const failed = billError(error, { issue: true, company: bill.company && (bill.company.name || bill.company.legal_name) });
       if (failed.kind === 'gone') {
-        Alert.alert(failed.text, 'It is no longer on your day.', okLeaves(navigation, () => navigation.popToTop()));
+        Alert.alert(failed.text, 'It is no longer on your day.', okCloses(navigation, id));
         return;
       }
       if (failed.kind === 'failed') logError('Error issuing a bill:', error);

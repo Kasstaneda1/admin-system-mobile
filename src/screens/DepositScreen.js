@@ -32,6 +32,8 @@ import {
 } from '../deposit/model';
 import { Choice, Field, MethodTiles, Numbers, Pills, Section, payStyles } from '../pay/parts';
 import { Box, Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
+import { MONEY_MAYBE, MONEY_NONE } from '../pay/gone';
+import { useGone } from '../pay/useGone';
 
 export default function DepositScreen({ route, navigation }) {
   const { id, visit: firstVisit, mode: firstMode = 'take', bill = null } = route.params || {};
@@ -41,6 +43,8 @@ export default function DepositScreen({ route, navigation }) {
   const [tick, setTick] = useState(Date.now());
   const [loadFailed, setLoadFailed] = useState(null);
   const seq = useRef(0);
+  const gone = useGone(navigation, id, firstVisit);
+  const money = useRef(null);                            // of the last deposit sent, should the visit be gone (pay/gone.js)
 
   const load = useCallback(async () => {
     const n = ++seq.current;
@@ -52,11 +56,11 @@ export default function DepositScreen({ route, navigation }) {
     } catch (error) {
       if (n !== seq.current) return;
       const failed = depositError(error);
-      if (failed.kind === 'gone') { navigation.popToTop(); return; }
+      if (failed.kind === 'gone') { gone(money.current); return; }
       if (failed.kind === 'failed') logError('Error loading the visit for a deposit:', error);
       setLoadFailed(failed.kind === 'offline' ? 'No connection: the deposits shown may be old.' : failed.text);
     }
-  }, [id, navigation]);
+  }, [id, gone]);
   useFocusEffect(useCallback(() => { setTick(Date.now()); load(); }, [load]));
   // the void links count their minutes down
   useEffect(() => {
@@ -91,6 +95,7 @@ export default function DepositScreen({ route, navigation }) {
     if (sending || !built) return;
     if (built.error) { setFailed(built.error); return; }
     const rid = sent ? sent.rid : newRequestId();
+    const unsure = !!sent;                                // sent before without an answer
     setSent({ rid });
     setSending(true);
     setFailed(null);
@@ -98,12 +103,15 @@ export default function DepositScreen({ route, navigation }) {
       const data = await depositAPI.record(id, { ...built.body, client_request_id: rid });
       setSent(null);
       setRecorded(data.deposit);
+      money.current = data.deposit ? `Deposit recorded: ${recordedLine(data.deposit, jobNumber)}.` : 'Deposit recorded.';
       setMode('open');
       load();
     } catch (error) {
       const f = depositError(error, { billLabel: bill && bill.label });
       if (f.kind === 'failed') logError('Error recording a deposit:', error);
-      if (f.kind === 'gone') { navigation.popToTop(); return; }
+      if (f.kind === 'gone') { gone(unsure ? MONEY_MAYBE : MONEY_NONE); return; }
+      if (f.kind !== 'refused') money.current = MONEY_MAYBE;
+      else if (unsure) money.current = null;
       // a refusal is an answer: nothing was recorded, the fields open again
       if (f.kind === 'refused') setSent(null);
       setFailed(f.kind === 'offline' || f.kind === 'failed' ? `${f.text} Press again: the same deposit is sent, and the server records it only once.` : f.text);
