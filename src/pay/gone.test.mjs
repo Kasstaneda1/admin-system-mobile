@@ -214,6 +214,41 @@ test('Pay: recorded on Pay itself — the bill is read again once, the old one d
   assert.equal(screen.has('Collect'), false);
 });
 
+// ---------- the Architect on #146 (1cfc2d1) ----------
+const PAID = { ...BILL, payments: [ROW], paid_cents: 9500, balance_cents: 0, payment_status: 'paid' };
+const dueOn = (screen) => screen.find((p) => p.rows && p.rows[0] && p.rows[0].key === 'total').rows.find((r) => r.key === 'due').value;
+for (const created of [true, false]) {
+  test(`Pay: Back to the visit, then ${created ? 'recorded' : 'already recorded'}, and the visit is taken — the window has the money in it`, async () => {
+    const answer = later();
+    const { s, screen } = await on('Pay', {}, (st) => { st.api['payAPI.record'] = answer.call; });
+    screen.rest = s.rest;
+    await SCREENS[2].send(screen);
+    await s.back();
+    let reads = 0;
+    s.api['billAPI.get'] = async () => { reads += 1; throw gone(); };
+    answer.yes({ payment: ROW, bill: PAID, created });
+    await s.rest();
+    assert.equal(reads, 1);
+    assert.equal(s.alerts.length, 1);
+    assert.equal(s.alerts[0].title, GONE_TITLE);
+    assert.match(s.alerts[0].text, /^Lena Haddad\. .*\$95\.00.*It is no longer on your day\.$/);
+    await s.ok();
+    assert.deepEqual(s.stack, ['MyDay']);
+  });
+  for (const [how, read] of [['is on its way', () => new Promise(() => {})], ['has no connection', async () => { throw lost(); }]]) {
+    test(`Pay: ${created ? 'recorded' : 'already recorded'} on Pay itself, the reading ${how} — nothing is due any more`, async () => {
+      const { s, screen } = await on('Pay');
+      screen.rest = s.rest;
+      assert.equal(dueOn(screen), '$95.00');
+      s.api['billAPI.get'] = read;
+      s.api['payAPI.record'] = async () => ({ payment: ROW, bill: PAID, created });
+      await SCREENS[2].send(screen);
+      assert.equal(dueOn(screen), '$0.00');
+      for (const words of ['Collect', 'Record $']) assert.equal(screen.has(words), false);
+    });
+  }
+}
+
 test('Pay: opened on a visit already taken — the window, no words of money', async () => {
   const { s } = await on('Pay', {}, (st) => { st.api['billAPI.get'] = async () => { throw gone(); }; });
   only(s, null);

@@ -32,7 +32,7 @@ import { CheckPhotoRow, Choice, Field, MethodTiles, Section, payStyles } from '.
 import { Box } from '../bill/parts';
 
 // amount: { cents, part, error } of the Pay screen; partNote: its «Why only part?» note;
-// onRecorded({ key, line }) — the record went (or had gone) through; onGone(money) — the visit is
+// onRecorded({ key, line }, bill) — the record went (or had gone) through, the server's bill after it; onGone(money) — the visit is
 // not the technician's any more (gone.js)
 export function useMethodForm({ id, visit, bill, amount, partNote, later, navigation, onRecorded, onGone }) {
   const billId = bill ? bill.id : null;
@@ -166,12 +166,12 @@ export function useMethodForm({ id, visit, bill, amount, partNote, later, naviga
     redraw();
     if (result.done) {
       reset();
-      onRecorded({ key: attempt.lines[0].rid, line: recordedLine(result.data.payment) });
+      onRecorded({ key: attempt.lines[0].rid, line: recordedLine(result.data.payment) }, result.data.bill);
       return;
     }
     if (result.already) {
       reset();
-      onRecorded({ key: `already-${attempt.lines[0].rid}`, line: alreadyLine(result.already) });
+      onRecorded({ key: `already-${attempt.lines[0].rid}`, line: alreadyLine(result.already) }, result.bill);
       return;
     }
     // the server did not take the photo with the payment (nothing recorded: the attempt is gone)

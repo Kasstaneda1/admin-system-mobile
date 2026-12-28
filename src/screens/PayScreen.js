@@ -120,10 +120,13 @@ export default function PayScreen({ route, navigation }) {
   const toCollect = useRef(false);                       // «Collect $X now»: go there once it is drawn
   const scrollToCollect = () => { if (scroll.current) scroll.current.scrollTo({ y: Math.max(0, collectY.current - 8), animated: true }); };
   // a new record (here, or back from the card or tip screens): the amount starts over at the full
-  // balance, the choice waits; the page goes up to the green line; the bill is read again
+  // balance, the choice waits; the page goes up to the green line; the bill is read again, once
+  // for a record (its own record reads it by itself, below: this screen may be closed by then)
+  const readFor = useRef(null);
   useEffect(() => {
     if (recordKey) {
-      load();
+      if (readFor.current !== recordKey) load();
+      readFor.current = recordKey;
       setPick('full');
       setTyped('');
       setReason(null);
@@ -161,8 +164,15 @@ export default function PayScreen({ route, navigation }) {
   const sentLater = bill ? laterOf(bill, later) : null;
   const form = useMethodForm({
     id, visit, bill, amount, partNote: depositCents ? DEPOSIT_NOTE : note, later: sentLater, navigation,
-    // the record went: the green line and «Collect $X now» or Later; a new key reads the bill again
-    onRecorded: (r) => { paidLine.current = r.line; navigation.setParams({ recorded: r }); },
+    // the record went: the green line and «Collect $X now» or Later, over the server's bill; the bill
+    // is read again also when the technician left meanwhile (a visit taken: the window says it)
+    onRecorded: (r, after) => {
+      paidLine.current = r.line;
+      readFor.current = r.key;
+      if (after) setBill(after);
+      navigation.setParams({ recorded: r });
+      load();
+    },
     onGone: gone,
   });
   // back from the card or tip screens with a record: the next payment starts from no method
