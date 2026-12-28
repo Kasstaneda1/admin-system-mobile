@@ -493,6 +493,31 @@ test('Pay: recorded, voided, then the 404 — no «recorded» in the window', as
   only(s, null);
 });
 
+// the bill in the answer of a record or a void has no online_payments (backend bills.js sendPayment)
+test('Pay: a part recorded, then voided — «Pay online» stays without another reading', async () => {
+  const online = { link: true, card: true };
+  const row = { ...ROW, amount_cents: 5000, received_at: soon(), can_void: true, void_until: new Date(Date.now() + 8e5).toISOString() };
+  const part = { ...BILL, payments: [row], balance_cents: 4500, paid_cents: 5000, payment_status: 'partial' };
+  const { s, screen } = await on('Pay', {}, (st) => { st.api['billAPI.get'] = async () => ({ bill: { ...BILL, online_payments: online } }); });
+  screen.rest = s.rest;
+  assert.equal(screen.has('Pay online'), true);
+  s.api['billAPI.get'] = () => new Promise(() => {});    // no reading answers from here on
+  s.api['payAPI.record'] = async () => ({ payment: row, bill: part, created: true });
+  await SCREENS[2].send(screen);
+  assert.equal(dueOn(screen), '$45.00');
+  await screen.press('Collect');
+  assert.equal(screen.has('Pay online'), true);
+  s.api['payAPI.void'] = async () => ({ bill: BILL });
+  await voidIt(s, screen, 'Void payment');
+  assert.equal(dueOn(screen), '$95.00');
+  assert.equal(screen.has('Pay online'), true);
+  // a bill that says it itself is taken as it is
+  s.api['billAPI.get'] = async () => ({ bill: { ...BILL, online_payments: { link: false, card: false } } });
+  await s.open('Visit', { id: 31 }, { over: true });
+  await s.back();
+  assert.equal(screen.has('Pay online'), false);
+});
+
 test('Deposit: recorded, voided, and the reading meets the 404 — no «recorded» in the window', async () => {
   const row = { ...DEP, received_at: soon(), mine: true, voided_at: null, can_void: true, void_until: new Date(Date.now() + 8e5).toISOString() };
   const { s, screen } = await on('Deposit', { bill: null });

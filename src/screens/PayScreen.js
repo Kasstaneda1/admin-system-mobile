@@ -97,9 +97,13 @@ export default function PayScreen({ route, navigation }) {
     }
   }, [id, gone]);
   useFocusEffect(useCallback(() => { setTick(Date.now()); load(); }, [load]));
+  // The bill in the answer of a record or a void: as GET …/bill, only without online_payments
+  // (Pay online, the card in this app) — what was read before stays until the next reading
+  const showAnswer = useCallback((next) => setBill((b) => (b && b.id === next.id && !next.online_payments
+    ? { ...next, online_payments: b.online_payments } : next)), []);
   // back with a record: the server's bill comes with it. This screen may be shown already (Back while
   // it was sent), then no focus comes: the old balance must not stay by «recorded»
-  useEffect(() => { if (lastBill) setBill(lastBill); }, [lastBill]);
+  useEffect(() => { if (lastBill) showAnswer(lastBill); }, [lastBill, showAnswer]);
   // the void links count their minutes down
   useEffect(() => {
     const t = setInterval(() => setTick(Date.now()), 30000);
@@ -169,7 +173,7 @@ export default function PayScreen({ route, navigation }) {
     onRecorded: (r, after) => {
       paidLine.current = r.line;
       readFor.current = r.key;
-      if (after) setBill(after);
+      if (after) showAnswer(after);
       navigation.setParams({ recorded: r });
       load();
     },
@@ -236,7 +240,7 @@ export default function PayScreen({ route, navigation }) {
     setVoidFailed(null);
     try {
       const data = await payAPI.void(id, voiding.payment.id, body.reason);
-      if (data && data.bill) setBill(data.bill);
+      if (data && data.bill) showAnswer(data.bill);
       voided.current = recorded ? recorded.key : null;
       paidLine.current = null;
       setVoiding(null);
