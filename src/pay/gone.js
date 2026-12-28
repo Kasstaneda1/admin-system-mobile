@@ -1,5 +1,5 @@
-// The office took the visit while money was on its way: what the window says about the money
-// (gone.test.mjs). Only words: what was sent and what the server answered is attempts.js and
+// The office took the visit: the words of that window on every screen, and what it says about the
+// money that was on its way (gone.test.mjs). Only words: what was sent and what the server answered is attempts.js and
 // cardEntry.js. The technician may be on another visit by then, so the customer is named.
 import { answeredCount } from './attempts.js';
 import { entryLocked } from './cardEntry.js';
@@ -38,7 +38,9 @@ export function payMoney({ line = null, attempts = [], entry = null }) {
   ].filter(Boolean);
   return words.length ? words.join(' ') : null;
 }
-export function goneText(visit, money) {
+// Whose window it is, first: the technician may be on another visit by then
+export function ofClient(visit, text) {
   const client = clientOf(visit);
-  return [client ? `${client}.` : null, money, GONE_DAY].filter(Boolean).join(' ');
+  return client ? `${client}${client.endsWith('.') ? '' : '.'} ${text}` : text;
 }
+export const goneText = (visit, money = null) => ofClient(visit, money ? `${money} ${GONE_DAY}` : GONE_DAY);

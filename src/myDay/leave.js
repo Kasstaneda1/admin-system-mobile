@@ -41,6 +41,19 @@ export function backToOwn(navigation, id, name, params) {
   navigation.dispatch({ type: 'RESET', target: state.key, payload: { ...state, routes: left, index: left.length - 1 } }); // CommonActions.reset
   return false;
 }
+// The step after an answer that may come late (the bill is final → Send). route: the screen that
+// asked. It is still open: the next one takes its place, also under another visit (replace() takes
+// the place of the screen on top, whoever's it is). It was closed: the next one opens over the
+// visit's own Bill or Visit; anything else shown stays as it is.
+export function openNext(navigation, route, name, params) {
+  const state = navigation.getState();
+  if (state.routes.some((r) => r.key === route.key)) {
+    navigation.dispatch({ type: 'REPLACE', source: route.key, target: state.key, payload: { name, params } }); // StackActions.replace
+    return;
+  }
+  const top = state.routes[state.index];
+  if ((top.name === 'Bill' || top.name === 'Visit') && ofVisit(top, route.params?.id)) navigation.navigate(name, { ...params, back: top.name });
+}
 // The «OK» of a window that closes the whole visit
 export function okCloses(navigation, id, stay = () => {}) {
   return [{ text: 'OK', onPress: () => { if (!leaveVisit(navigation, id)) stay(); } }];

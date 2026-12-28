@@ -1,4 +1,4 @@
-// The money screens as they are, run on node for their navigation (gone.test.mjs): the app's own
+// The visit's screens as they are, run on node for their navigation (gone.test.mjs, windows.test.mjs): the app's own
 // StackRouter, a small React (state, refs, effects; children are not drawn), stand-ins for every
 // package and for services/api, the rest of src for real. Buttons are found by their text.
 import fs from 'node:fs';
@@ -12,6 +12,19 @@ const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => Obje
 // a screen's polling must not keep the test running
 const quietly = (f, ms) => { const t = setInterval(f, ms); t.unref(); return t; };
 const settle = async () => { for (let i = 0; i < 5; i += 1) await new Promise((r) => { setImmediate(r); }); };
+
+// a file is compiled once for all the stands of a run; each stand still runs its own copy
+const compiled = new Map();
+const compile = (file) => {
+  if (!compiled.has(file)) {
+    const { code } = babel.transformFileSync(file, {
+      babelrc: false, configFile: false,
+      plugins: [['@babel/plugin-transform-react-jsx', { runtime: 'automatic' }], '@babel/plugin-transform-modules-commonjs'],
+    });
+    compiled.set(file, new Function('require', 'module', 'exports', 'setInterval', 'requestAnimationFrame', code)); // eslint-disable-line no-new-func
+  }
+  return compiled.get(file);
+};
 
 export function makeStand() {
   let cur = null;
@@ -54,10 +67,11 @@ export function makeStand() {
     react: { __esModule: true, default: React, ...React },
     'react/jsx-runtime': { jsx: element, jsxs: element, Fragment: 'Fragment' },
     'react-native': new Proxy({
-      Alert: { alert: (title, text, buttons) => alerts.push({ title, text, press: () => (buttons ? buttons[0].onPress() : undefined) }) },
+      Alert: { alert: (title, text, buttons) => alerts.push({ title, text, buttons: (buttons || [{ text: 'OK' }]).map((b) => b.text), press: (name) => { const b = buttons && (name ? buttons.find((x) => x.text === name) : buttons[0]); return b && b.onPress ? b.onPress() : undefined; } }) },
       StyleSheet: { create: (s) => s, hairlineWidth: 1, absoluteFillObject: {} },
       Platform: { OS: 'ios', select: (o) => o.ios },
       useWindowDimensions: () => ({ width: 390, height: 844 }),
+      AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
       Keyboard: { addListener: () => ({ remove() {} }), dismiss() {} },
       Dimensions: { get: () => ({ width: 390, height: 844 }) },
     }, { get: (t, key) => (key in t ? t[key] : anything(String(key))) }),
@@ -80,22 +94,18 @@ export function makeStand() {
     if (stand[name]) return stand[name];
     const module = { exports: {} };
     modules.set(file, module);
-    const { code } = babel.transformFileSync(file, {
-      babelrc: false, configFile: false,
-      plugins: [['@babel/plugin-transform-react-jsx', { runtime: 'automatic' }], '@babel/plugin-transform-modules-commonjs'],
-    });
     const need = (what) => {
       if (!what.startsWith('.')) return packages[what] || anything(what);
       const to = path.resolve(path.dirname(file), what);
       if (/\.(png|jpg|json)$/.test(to)) return {};
       return load(fs.existsSync(to) && to.endsWith('.js') ? to : `${to}.js`);
     };
-    new Function('require', 'module', 'exports', 'setInterval', 'requestAnimationFrame', code)(need, module, module.exports, quietly, () => {}); // eslint-disable-line no-new-func
+    compile(file)(need, module, module.exports, quietly, () => {});
     return module.exports;
   };
 
   // ---------- the stack ----------
-  const names = ['MyDay', 'Visit', 'Pay', 'PayTip', 'PayCard', 'PayCardEntry', 'PayOnline', 'CashTip', 'Deposit'];
+  const names = ['MyDay', 'Visit', 'Bill', 'BillLine', 'BillPreview', 'BillSend', 'Approve', 'Ack', 'Pay', 'PayTip', 'PayCard', 'PayCardEntry', 'PayOnline', 'CashTip', 'Deposit'];
   const router = StackRouter({ initialRouteName: 'MyDay' });
   const options = { routeNames: names, routeParamList: {}, routeGetIdList: {} };
   let state = router.getInitialState(options);
@@ -160,11 +170,11 @@ export function makeStand() {
     stripe,
     load: (name) => load(path.join(SRC, name)),
     // opens a screen of src/screens over the one shown; a screen without a file is only a route
-    async open(name, params, { over = false } = {}) {
+    async open(name, params, { over = false, real = name !== 'Visit' && name !== 'PayTip' && name !== 'MyDay' } = {}) {
       run(over ? StackActions.push(name, params) : CommonActions.navigate(name, params));
       const file = path.join(SRC, `screens/${name}Screen.js`);
       const { key } = top();
-      if (name === 'Visit' || name === 'PayTip' || name === 'MyDay') return null;
+      if (!real) return null;
       const h = { key, Screen: load(file).default, navigation: propOf(key), slots: [], todo: [], alive: true };
       live.set(key, h);
       draw(h);
@@ -179,10 +189,10 @@ export function makeStand() {
       };
     },
     back: async () => { run({ ...CommonActions.goBack(), source: top().key }); await rest(); },
-    ok: async () => { const a = alerts[alerts.length - 1]; a.press(); await rest(); },
+    ok: async (button) => { const a = alerts[alerts.length - 1]; a.press(button); await rest(); },
     rest,
     get stack() { return state.routes.map((r) => (r.params && r.params.id ? `${r.name} ${r.params.id}` : r.name)); },
-    paramsOf: (name) => state.routes.find((r) => r.name === name).params,
+    paramsOf: (name, id) => state.routes.find((r) => r.name === name && (id === undefined || r.params.id === id)).params,
   };
 }
 

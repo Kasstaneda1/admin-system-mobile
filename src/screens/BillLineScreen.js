@@ -22,9 +22,10 @@ import { Box, TopBar, billStyles } from '../bill/parts';
 import { bookItemOf, defaultTextOf, textSourceOf } from '../bill/lineText';
 import { LineTextBlock, LineTextEditor } from '../bill/LineTextParts';
 import { okCloses, okLeaves } from '../myDay/leave';
+import { GONE_TITLE, goneText } from '../pay/gone';
 
 export default function BillLineScreen({ route, navigation }) {
-  const { id, mode = 'edit', line = null, kind = 'labor', tax = null } = route.params || {};
+  const { id, visit = null, mode = 'edit', line = null, kind = 'labor', tax = null } = route.params || {};
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const isNew = mode === 'new';
@@ -74,7 +75,7 @@ export default function BillLineScreen({ route, navigation }) {
     } catch (error) {
       const f = billError(error);
       if (f.kind === 'gone') {
-        Alert.alert(f.text, 'It is no longer on your day.', okCloses(navigation, id));
+        Alert.alert(GONE_TITLE, goneText(visit), okCloses(navigation, id));
         return;
       }
       // the office switched the lines off meanwhile (403 bill_lines_off): back to the bill, which
