@@ -111,7 +111,8 @@ export default function DepositScreen({ route, navigation }) {
       if (f.kind === 'failed') logError('Error recording a deposit:', error);
       if (f.kind === 'gone') { gone(unsure ? MONEY_MAYBE : MONEY_NONE); return; }
       if (f.kind !== 'refused') money.current = MONEY_MAYBE;
-      else if (unsure) money.current = null;
+      // refused after the server looked for the first send (jobDeposits.js): it was not recorded
+      else if (unsure && ['job_closed', 'bill_issued'].includes(error.response.data.code)) money.current = null;
       // a refusal is an answer: nothing was recorded, the fields open again
       if (f.kind === 'refused') setSent(null);
       setFailed(f.kind === 'offline' || f.kind === 'failed' ? `${f.text} Press again: the same deposit is sent, and the server records it only once.` : f.text);
@@ -146,7 +147,10 @@ export default function DepositScreen({ route, navigation }) {
     try {
       await payAPI.void(id, voiding.row.id, body.reason);
       setVoiding(null);
-      if (recorded && recorded.id === voiding.row.id) setRecorded(null);
+      if (recorded && recorded.id === voiding.row.id) {
+        setRecorded(null);
+        if (money.current !== MONEY_MAYBE) money.current = null;
+      }
       await load();
     } catch (e) {
       const f = payError(e);

@@ -22,9 +22,11 @@ export function attemptMoney(attempt) {
   }
   return attempt.uncertain ? MONEY_MAYBE : MONEY_NONE;
 }
-// The server refused the charge with 404. entry: the attempt of cardEntry.js; unclear — an earlier
-// press of the same one may have charged
-export const cardMoney = (entry) => (entry.uncertain || entry.unclear || entry.going ? CARD_MAYBE : CARD_NONE);
+// The charge may have gone through: sent and not settled (also «Back» while Stripe confirmed it),
+// or an earlier card of the same payment was (earlier — PayCardEntryScreen, «Change»)
+export const cardUnsure = (entry) => !!entry && !!(entryLocked(entry) || entry.unclear || entry.earlier);
+// The server refused the charge with 404. entry: the attempt of cardEntry.js before that press
+export const cardMoney = (entry) => (cardUnsure(entry) ? CARD_MAYBE : CARD_NONE);
 // Pay reads the bill: line — what was just recorded; attempts — this bill's sends; entry — its card
 // charge. null: no money was on its way
 export function payMoney({ line = null, attempts = [], entry = null }) {
@@ -32,7 +34,7 @@ export function payMoney({ line = null, attempts = [], entry = null }) {
     line ? `${line}.` : null,
     ...attempts.filter((a) => a && answeredCount(a) > 0).map(attemptMoney),
     attempts.some((a) => a && a.uncertain && answeredCount(a) === 0) ? MONEY_MAYBE : null,
-    entryLocked(entry) ? CARD_MAYBE : null,
+    cardUnsure(entry) ? CARD_MAYBE : null,
   ].filter(Boolean);
   return words.length ? words.join(' ') : null;
 }

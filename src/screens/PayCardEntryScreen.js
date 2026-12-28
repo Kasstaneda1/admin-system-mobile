@@ -33,7 +33,7 @@ import { RETURN_URL, stripeSdk } from '../pay/stripeSdk';
 import SignaturePad from '../approve/SignaturePad';
 import { BigHead, Choice, Field, Section, payStyles } from '../pay/parts';
 import { Box, Foot, MainButton, PlainButton, TopBar, billStyles } from '../bill/parts';
-import { cardMoney } from '../pay/gone';
+import { cardMoney, cardUnsure } from '../pay/gone';
 import { useGone } from '../pay/useGone';
 
 export default function PayCardEntryScreen({ route, navigation }) {
@@ -100,7 +100,9 @@ export default function PayCardEntryScreen({ route, navigation }) {
     // another card after a charge went out: the PaymentIntent is checked against the first card
     // (stripe-ios 25.9 compares the fingerprint) — a new attempt, a new signature (the Architect on #66)
     // an unclear attempt whose sheet was lost keeps its ids: the server decides at Charge (the Architect on #67)
+    const before = { ...attempt };
     if (cardReopen(attempt) === 'again') again(null);
+    attempt.earlier = cardUnsure(before);                 // the card before this one may be charged (pay/gone.js)
     setOpening(true);
     setProblem(null);
     try {
@@ -136,7 +138,7 @@ export default function PayCardEntryScreen({ route, navigation }) {
       if (!alive.current) return;
       const no = cardError(error);
       if (no.kind === 'failed') logError('Error opening the card form:', error);
-      if (no.kind === 'gone') { gone(cardMoney(attempt)); return; }
+      if (no.kind === 'gone') { gone(cardMoney(before)); return; }
       setProblem(no.text);
     } finally {
       if (alive.current) setOpening(false);

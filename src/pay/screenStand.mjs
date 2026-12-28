@@ -120,6 +120,7 @@ export function makeStand() {
     return {
       navigate: (name, params) => go(CommonActions.navigate(name, params)),
       goBack: () => go(CommonActions.goBack()),
+      dispatch: go,
       pop: (n) => go(StackActions.pop(n)),
       popTo: (name, params) => go(StackActions.popTo(name, params)),
       replace: (name, params) => go(StackActions.replace(name, params)),

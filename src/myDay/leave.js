@@ -25,6 +25,22 @@ export function leaveVisit(navigation, id) {
   navigation.pop(own);
   return true;
 }
+// Back to a screen of the visit (Pay) from one the technician may have left already. Only the visit's
+// own screens above it: popTo, true. Another visit above them (a push): it stays, the visit's own
+// screens in between go, and the screen under it gets the params; false. Not there at all: false.
+export function backToOwn(navigation, id, name, params) {
+  const state = navigation.getState();
+  const { routes, index } = state;
+  let at = index;
+  while (at > 0 && !(routes[at].name === name && ofVisit(routes[at], id))) at -= 1;
+  if (at === 0) return false;
+  let up = at + 1;
+  while (up <= index && ofVisit(routes[up], id)) up += 1;
+  if (up > index) { navigation.popTo(name, params); return true; }
+  const left = [...routes.slice(0, at), { ...routes[at], params }, ...routes.slice(up)];
+  navigation.dispatch({ type: 'RESET', target: state.key, payload: { ...state, routes: left, index: left.length - 1 } }); // CommonActions.reset
+  return false;
+}
 // The «OK» of a window that closes the whole visit
 export function okCloses(navigation, id, stay = () => {}) {
   return [{ text: 'OK', onPress: () => { if (!leaveVisit(navigation, id)) stay(); } }];

@@ -66,7 +66,8 @@ export default function PayScreen({ route, navigation }) {
   const gone = useGone(navigation, id, visit);
   // what this screen knows of the money, should the visit be gone (pay/gone.js)
   const paidLine = useRef(null);
-  if (recorded) paidLine.current = recorded.line;
+  const voided = useRef(null);                          // its key: a payment was voided after it, no «recorded» any more
+  if (recorded && recorded.key !== voided.current) paidLine.current = recorded.line;
   const moneyNow = useRef(null);
   moneyNow.current = () => payMoney({
     line: paidLine.current,
@@ -222,6 +223,8 @@ export default function PayScreen({ route, navigation }) {
     try {
       const data = await payAPI.void(id, voiding.payment.id, body.reason);
       if (data && data.bill) setBill(data.bill);
+      voided.current = recorded ? recorded.key : null;
+      paidLine.current = null;
       setVoiding(null);
     } catch (e) {
       const failed = payError(e);

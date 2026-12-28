@@ -283,6 +283,154 @@ test('Pay after a card charge that still waits for Stripe: the window says the c
   assert.deepEqual(said(s), [goneText(VISIT, CARD_MAYBE)]);
 });
 
+// ---------- the Architect on #146 ----------
+// sent: the client_secret went to Stripe, then Back, and the card screen again
+for (const [how, cardApi] of [['Charge again', 'again'], ['Change, before the form opens', 'cardAPI.setup'], ['Change, then Charge', 'cardAPI.intent']]) {
+  test(`${how}, with a card already sent: the 404 says the card may be charged`, async () => {
+    const s = makeStand();
+    s.api['billAPI.get'] = async () => ({ bill: BILL });
+    s.api['ackAPI.get'] = async () => null;
+    stripeOf(s, { confirm: async (ask) => ({ error: await ask() }) });
+    s.api['cardAPI.setup'] = async () => ({ publishable_key: 'pk', stripe_account: 'acct', merchant_display_name: 'SEMIX', balance_cents: 9500 });
+    s.api[cardApi === 'again' ? 'cardAPI.intent' : cardApi] = async () => { throw gone(); };
+    const { startEntry } = s.load('pay/cardEntry.js');
+    const attempt = startEntry(77, { requestId: 'r1', amountCents: 9500, tipCents: 0, forKey: 'me' });
+    Object.assign(attempt, { sent: true, card: '•••• 4242', signer: 'Lena Haddad', signatureFileId: 5 });
+    await s.open('Visit', { id: 21 });
+    const screen = await s.open('PayCardEntry', { id: 21, visit: VISIT, bill: BILL, cents: 9500, tipCents: 0 });
+    if (cardApi === 'again') {
+      // the form of this attempt is still in the SDK
+      s.stripe.current.confirmPaymentSheetPayment = async () => {
+        const handler = s.load('pay/cardEntry.js').makeConfirmHandler({ getAttempt: () => attempt, sendIntent: async () => { throw gone(); } });
+        return { error: await new Promise((resolve) => { handler({ id: 'pm_1' }, false, resolve); }) };
+      };
+      await screen.press('Charge $95.00');
+      only(s, CARD_MAYBE);
+      return;
+    }
+    screen.find((p) => p.children && p.children.props && p.children.props.children === 'Change').onPress();
+    await s.rest();
+    if (cardApi === 'cardAPI.intent') {
+      attempt.signatureFileId = 6;
+      await screen.set((p) => p.label === 'Name' && p.onChange, 'onChange', 'Lena H');
+      await screen.press('Charge $95.00');
+    }
+    only(s, CARD_MAYBE);
+  });
+}
+
+for (const c of SCREENS.slice(0, 2)) {
+  const steps = c.name === 'PayCard' ? ['Pay', 'PayTip'] : ['Pay'];
+  const opened = async () => {
+    const s = makeStand();
+    const answer = later();
+    s.api['billAPI.get'] = async () => ({ bill: BILL });
+    s.api['payAPI.record'] = answer.call;
+    await s.open('Visit', { id: 21 });
+    for (const name of steps) await s.open(name, { id: 21, visit: VISIT, bill: BILL });
+    const screen = await s.open(c.name, { id: 21, visit: VISIT, bill: BILL, ...c.params });
+    await c.send(screen);
+    return { s, answer };
+  };
+  test(`${c.name}: Back while it is sent, then recorded — Pay with its line, no old amount left to send`, async () => {
+    const { s, answer } = await opened();
+    await s.back();
+    answer.yes({ payment: ROW, bill: BILL, created: true });
+    await s.rest();
+    assert.deepEqual(s.stack, ['MyDay', 'Visit 21', 'Pay 21']);
+    assert.match(s.paramsOf('Pay').recorded.line, /recorded$/);
+    assert.deepEqual(s.alerts, []);
+  });
+  test(`${c.name}: Back, then a push opens another visit, then recorded — that visit stays, Pay is right under it`, async () => {
+    const { s, answer } = await opened();
+    await s.back();
+    await s.open('Visit', { id: 31 }, { over: true });
+    answer.yes({ payment: ROW, bill: BILL, created: true });
+    await s.rest();
+    assert.deepEqual(s.stack, ['MyDay', 'Visit 21', 'Pay 21', 'Visit 31']);
+    assert.match(s.paramsOf('Pay').recorded.line, /recorded$/);
+    assert.match(s.alerts[0].title, /recorded$/);
+  });
+  test(`${c.name}: left the visit altogether, then recorded — a window, the other visit stays`, async () => {
+    const { s, answer } = await opened();
+    while (s.stack.length > 1) await s.back();
+    await s.open('Visit', { id: 31 });
+    answer.yes({ payment: ROW, bill: BILL, created: true });
+    await s.rest();
+    assert.deepEqual(s.stack, ['MyDay', 'Visit 31']);
+    assert.match(s.alerts[0].title, /recorded$/);
+  });
+}
+
+const voidIt = async (s, screen, words) => {
+  const history = words === 'Void payment';
+  if (history) { const h = screen.find((p) => p.onVoid && p.rows); h.onVoid(h.rows[0]); }
+  else screen.find((p) => typeof p.accessibilityLabel === 'string' && p.accessibilityLabel.startsWith('Void ') && p.onPress).onPress();
+  await s.rest();
+  await screen.set((p) => p.accessibilityLabel === 'Why it is voided', 'onChangeText', 'Wrong amount');
+  const button = screen.find((p) => p.onPress && p.accessibilityState && 'busy' in p.accessibilityState && JSON.stringify(p.children || '').includes(words));
+  button.onPress();
+  await s.rest();
+};
+const soon = () => new Date().toISOString();
+test('Pay: recorded, voided, then the 404 — no «recorded» in the window', async () => {
+  const row = { ...ROW, received_at: soon(), can_void: true, void_until: new Date(Date.now() + 8e5).toISOString() };
+  const bill = { ...BILL, payments: [row], balance_cents: 4500, paid_cents: 5000, payment_status: 'partial' };
+  const { s, screen } = await on('Pay', { bill, recorded: { key: 'k1', line: '$50.00 cash recorded' } }, (st) => { st.api['billAPI.get'] = async () => ({ bill }); });
+  s.api['payAPI.void'] = async () => ({ bill: BILL });
+  await voidIt(s, screen, 'Void payment');
+  s.api['billAPI.get'] = async () => { throw gone(); };
+  await s.open('Visit', { id: 31 }, { over: true });
+  await s.back();
+  only(s, null);
+});
+
+test('Deposit: recorded, voided, and the reading meets the 404 — no «recorded» in the window', async () => {
+  const row = { ...DEP, received_at: soon(), mine: true, voided_at: null, can_void: true, void_until: new Date(Date.now() + 8e5).toISOString() };
+  const { s, screen } = await on('Deposit', { bill: null });
+  s.api['depositAPI.record'] = async () => {
+    s.api['myDayAPI.visit'] = async () => ({ visit: { ...VISIT, deposits: { enabled: true, can_take: true, open_cents: 5000, items: [row] } } });
+    return { deposit: row };
+  };
+  await SCREENS[3].send(screen);
+  assert.deepEqual(s.alerts, []);
+  s.api['payAPI.void'] = async () => { s.api['myDayAPI.visit'] = async () => { throw gone(); }; return {}; };
+  await voidIt(s, screen, 'Void deposit');
+  only(s, null);
+});
+
+for (const [after, error, words] of [
+  ['no answer', null, MONEY_MAYBE],
+  ['no answer and a refusal before the server looked for the first send', refuse(409, { code: 'deposits_off' }), MONEY_MAYBE],
+  ['no answer and a refusal after it', refuse(409, { code: 'job_closed' }), null],
+]) {
+  test(`Deposit: ${after}, then the reading of the visit meets the 404`, async () => {
+    const answers = [lost(), error];
+    const { s, screen } = await on('Deposit', { bill: null }, (st) => { st.api['depositAPI.record'] = async () => { throw answers.shift(); }; });
+    await SCREENS[3].send(screen);
+    if (error) await screen.press('Record');
+    s.api['myDayAPI.visit'] = async () => { throw gone(); };
+    await s.open('Visit', { id: 31 }, { over: true });
+    await s.back();
+    only(s, words);
+  });
+}
+
+test('Pay: the photo of the check meets the 404 — the window, nothing was recorded', async () => {
+  const { s, screen } = await on('Pay');
+  s.load('pay/takeCheckPhoto.js').takeCheckPhoto = async () => ({ uri: 'x', bytes: new Uint8Array(1) });
+  s.api['payAPI.checkPhoto'] = async () => { throw gone(); };
+  const form = () => screen.find((p) => p.form && p.bill).form;
+  form().pickTile('check');
+  await s.rest();
+  form().setCheckNumber('1042');
+  await s.rest();
+  await form().takePhoto();
+  await s.rest();
+  await screen.press('Record $95.00');
+  only(s, MONEY_NONE);
+});
+
 // ---------- the words ----------
 test('the words: nothing sent, sent without an answer, a part recorded', () => {
   assert.equal(attemptMoney({ answered: {}, uncertain: false }), MONEY_NONE);
